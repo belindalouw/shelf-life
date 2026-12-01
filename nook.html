@@ -158,6 +158,8 @@ body { margin: 0; background: var(--night); color: var(--parchment); overflow: h
 .sg select, .sg input { font: inherit; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--parchment); background: rgba(239,227,204,.06);
   border: 1px solid rgba(239,227,204,.16); border-radius: 10px; padding: 8px 9px; min-width: 0; width: 100%; box-sizing: border-box; }
 .sg select option { color: #1c1a17; }
+.sg.fin { grid-template-columns: minmax(0, 220px); margin-top: 10px; }
+.sg input[type="date"] { color-scheme: dark; }
 .themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .themes span { padding: 5px 9px; border-radius: 999px; background: rgba(239,227,204,.06); border: 1px solid rgba(239,227,204,.12);
   font: italic 500 13px/1 var(--font-display); color: var(--parchment); }
@@ -3073,7 +3075,7 @@ const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "
 // ---- the layout, in face pixels: the panels and every cell a marker can sit on
 const PANEL_X0 = 72, PANEL_X1 = 952;
 const L = {
-  title: { y: 262, size: 120, R: 980 },            // EX LIBRIS: baseline at the middle, along a circle of radius R
+  title: { y: 238, size: 120, R: 980 },            // EX LIBRIS: baseline at the middle, along a circle of radius R (262 until 2026-12-01)
   anno: { y: 366, size: 44 },
   week: { y0: 404, y1: 490 },
   months: { y0: 514, y1: 672 },
@@ -3426,8 +3428,8 @@ if (wallCal) {
 
 // ---- the reading calendar, on the wall calendar itself. Tap the board and you walk up to it, square on, and its
 // panels turn into a calendar of the books you finished: a month at a time (each finished book's cover on the day you
-// finished it, the days you timed your reading underlined, the month's books listed under), or a whole year: a tile
-// for each month, and the reading goal's progress bar under them. MONTH and YEAR are tabs painted on the board, the
+// finished it, the days you timed your reading underlined), or a whole year: a tile for each month, and the reading
+// goal's progress bar under them. MONTH and YEAR are tabs painted on the board, the
 // arrows either side of the title go back and on (so does a swipe), TODAY at its foot comes back to this month, a
 // cover or a listed book takes you to it on the shelves, and the goal is set and changed on the board as well. Tap
 // off the board, or the back arrow, to step back into the room. (Until 2026-12-01 all this was a sheet that rose over
@@ -3484,8 +3486,8 @@ function calButton(g, F, x, cy, w, h, label, primary) {
 // you today.
 function calGoal(g, F, y0, hit, rand) {
   const y = calY, n = finishedIn(y).length, gl = +goals[y] || 0, now = new Date(), thisYear = now.getFullYear() === y;
-  const X0 = 72, X1 = 952, ink = F.C.ink, soft = "rgba(42,29,18,.72)";
-  F.paper(g, X0, y0, X1, y0 + 132, rand);
+  const X0 = 72, X1 = 952, ink = F.C.ink, soft = "rgba(42,29,18,.72)", h = goalEdit || !gl ? 132 : 104;
+  F.paper(g, X0, y0, X1, y0 + h, rand);
   if (goalEdit) {
     F.drawText(g, `READING GOAL FOR ${y}`, 512, y0 + 38, 23, soft, 4);
     const cy = y0 + 88;
@@ -3510,8 +3512,6 @@ function calGoal(g, F, y0, hit, rand) {
   }
   const pct = Math.min(100, n / gl * 100);
   const start = new Date(y, 0, 1), end = new Date(y + 1, 0, 1), frac = Math.min(1, Math.max(0, (now - start) / (end - start)));
-  const note = n >= gl ? `Goal reached${n > gl ? ` — ${n - gl} more than you planned` : ""}.`
-    : !thisYear ? (now > end ? `Finished ${gl - n} short of the goal.` : `${gl} to read in ${y}.`) : `${gl - n} to go.`;
   const w = calText(g, F, String(n), 104, y0 + 50, 46, ink, { align: "left" });
   calText(g, F, `of ${gl} ${gl === 1 ? "book" : "books"}`, 104 + w + 12, y0 + 50, 30, soft, { align: "left", italic: true });
   F.drawText(g, "CHANGE", 860, y0 + 46, 22, soft, 4);
@@ -3523,8 +3523,7 @@ function calGoal(g, F, y0, hit, rand) {
   g.fillStyle = "rgba(255,200,170,.22)"; g.fillRect(bx0, by + 3, (bx1 - bx0) * pct / 100, 3);
   g.strokeStyle = "rgba(42,29,18,.55)"; g.lineWidth = 2; g.strokeRect(bx0, by, bx1 - bx0, bh);
   if (thisYear && n < gl) { g.fillStyle = ink; g.fillRect(bx0 + (bx1 - bx0) * frac - 1.5, by - 7, 3, bh + 14); }
-  calText(g, F, `${Math.round(pct)}% · ${note}`, 104, y0 + 120, 26, soft, { align: "left", italic: true, max: 816 });
-  hit(X0, y0, X1, y0 + 132, () => { goalEdit = true; goalDraft = gl; paintCal(); });
+  hit(X0, y0, X1, y0 + h, () => { goalEdit = true; goalDraft = gl; paintCal(); });
 }
 function saveGoalDraft() { goals[calY] = Math.max(1, Math.min(999, goalDraft)); saveGoals(); goalEdit = false; goalIn.blur(); paintCal(); }
 // painted on the next frame, once, however many taps come before it (each painting redraws the whole face and sends
@@ -3558,8 +3557,8 @@ function paintCalNow() {
       const list = finishedIn(calY, calM), byDay = new Map();
       for (const x of list) { const a = byDay.get(x.on.d) || []; a.push(x.b); byDay.set(x.on.d, a); }
       const first = (new Date(calY, calM, 1).getDay() + 6) % 7, days = new Date(calY, calM + 1, 0).getDate();
-      const rows = Math.ceil((first + days) / 7), X0 = 72, X1 = 952, cw = (X1 - X0) / 7, gy0 = 552, gy1 = 1134, rh = (gy1 - gy0) / rows;
-      F.paper(g, X0, 494, X1, 1140, rand);
+      const rows = Math.ceil((first + days) / 7), X0 = 72, X1 = 952, cw = (X1 - X0) / 7, gy0 = 552, gy1 = 1270, rh = (gy1 - gy0) / rows;
+      F.paper(g, X0, 494, X1, 1276, rand);                // (as tall as the year's tiles)
       CAL_DOW.forEach((d, i) => F.drawText(g, d, X0 + cw * (i + 0.5), 530, 24, soft, 2));
       g.fillStyle = "rgba(42,29,18,.3)"; g.fillRect(X0 + 14, 545, X1 - X0 - 28, 2);
       g.strokeStyle = "rgba(42,29,18,.15)"; g.lineWidth = 1.5; g.beginPath();
@@ -3582,21 +3581,7 @@ function paintCalNow() {
       }
       const n = list.length, mt = secsIn(new Date(calY, calM, 1).getTime(), new Date(calY, calM + 1, 1).getTime());
       calText(g, F, `${n ? `${n === 1 ? "One book" : n + " books"} finished in ${MONTHS[calM]}` : `No books finished in ${MONTHS[calM]} yet`}${mt ? ` · ${fmtDur(mt)} of reading timed` : ""}`,
-        512, 1180, 29, cream, { italic: true, weight: 500, max: 860 });
-      // the month's books, the first four
-      if (n) {
-        const shown = list.slice(0, 4), RY = 1206, RH = 46;
-        F.paper(g, X0, RY - 4, X1, RY + RH * shown.length + 8 + (n > 4 ? 34 : 0), rand);
-        shown.forEach((x, i) => {
-          const y = RY + i * RH;
-          calCover(g, x.b, 92, y + 5, 26, 38);
-          const tw = calText(g, F, x.b.title, 134, y + 33, 28, ink, { align: "left", max: 560 });
-          calText(g, F, x.b.author || "", 134 + tw + 14, y + 33, 23, soft, { align: "left", italic: true, max: Math.max(0, 780 - tw - 148) });
-          F.drawText(g, `${x.on.d} ${MONTHS[x.on.m].slice(0, 3).toUpperCase()}`, 884, y + 31, 21, soft, 2);
-          hit(X0, y, X1, y + RH, () => calGo(x.b.id));
-        });
-        if (n > 4) calText(g, F, `and ${n - 4} more — each on its day above`, 512, RY + RH * 4 + 28, 23, soft, { italic: true });
-      }
+        512, 1330, 29, cream, { italic: true, weight: 500, max: 860 });
       sub = `${MONTHS[calM]} ${calY} · ${n ? `${n} finished` : "none finished yet"}`;
     } else {
       const all = finishedIn(calY), n = all.length;
@@ -4175,7 +4160,8 @@ $("bookbody").addEventListener("keydown", e => {
 });
 function renderCard() {
   const b = openBook.b, r = clamp(Math.round((+b.myRating || 0) * 4) / 4, 0, 5), rt = secsOf(b), ns = (b.sessions || []).length;
-  const meta = [b.year && esc(b.year), b.pages && `${esc(b.pages)} pages`, b.dateRead && b.shelf === "read" && `read ${esc(String(b.dateRead).slice(0, 4))}`].filter(Boolean).join(" · ");
+  const meta = [b.year && esc(b.year), b.pages && `${esc(b.pages)} pages`].filter(Boolean).join(" · ");
+  const on = readOn(b), iso = o => o ? `${o.y}-${String(o.m + 1).padStart(2, "0")}-${String(o.d).padStart(2, "0")}` : "";
   const g = genreOf(b), ser = b.series ? `${esc(b.series)}${b.seriesNo ? ` #${esc(b.seriesNo)}` : ""}` : "";
   $("bookbody").innerHTML = `<div class="bk"><div class="cover">${coverHtml(b)}</div><div>
     <h3>${esc(b.title)}</h3><p class="by">${esc(b.author)}</p>${ser ? `<p class="ser">${ser}</p>` : ""}
@@ -4186,6 +4172,7 @@ function renderCard() {
   </div></div>
   <div class="cardctl" style="padding-top:4px">${loanHtml(b)}</div>
   <div class="cardctl">${statusSeg(b.shelf)}
+    ${b.shelf === "read" ? `<div class="sg fin"><label>Finished on<input id="readDate" type="date" value="${iso(on)}" max="${iso(readOn({ dateRead: today() }))}"></label></div>` : ""}
     ${b.shelf === "currently-reading" ? (timer && timer.id === b.id ? `<button type="button" class="btn wide" id="cardTimer">Timing this book · open the hourglass</button>`
       : `<button type="button" class="btn wide" id="cardTimer">Start the reading timer</button>`) : ""}
     <div class="sg">
@@ -4266,6 +4253,7 @@ $("bookbody").addEventListener("change", e => {
   if (e.target.id === "genreSel") b.genre = e.target.value;
   else if (e.target.id === "seriesIn") b.series = e.target.value.trim();
   else if (e.target.id === "seriesNo") { const n = parseFloat(e.target.value.replace(",", ".")); b.seriesNo = isFinite(n) ? n : ""; }
+  else if (e.target.id === "readDate") b.dateRead = e.target.value ? e.target.value.replace(/-/g, "/") : "";   // (stored as today() writes it)
   else return;
   saveLib(); rebuildKeep(b.id);
 });
@@ -4328,7 +4316,8 @@ function shelfDist() {
 let shelfNear = null;
 // the tall bookcase is taller than the screen: its lower shelves (from the ledge) and its upper ones (up to the arches)
 // are its two heights, and you scroll freely between them (and along it); the up and down arrows go to either
-const LEVEL_Z = CASE_TOP - SHELF_UP[0] > 2.4 ? [SHELF_UP[0] + 0.85, CASE_TOP - 0.85] : [1.65];
+// (the lower level was SHELF_UP[0] + 0.85 until 2026-12-01: the ledge sat right on the tab bar, its books' feet cut off)
+const LEVEL_Z = CASE_TOP - SHELF_UP[0] > 2.4 ? [SHELF_UP[0] + 0.73, CASE_TOP - 0.85] : [1.65];
 const LTOP = LEVEL_Z.length - 1, LSPAN = LTOP ? (LEVEL_Z[LTOP] - LEVEL_Z[0]) / LTOP : 1;
 // where you stand at the shelves: sx along the bookcase (metres, anywhere between the end sections' middles) and sl how
 // high (0 the lower shelves .. LTOP the upper), free, not section by section. bay and level are the section and the
