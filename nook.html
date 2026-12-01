@@ -3385,18 +3385,16 @@ function makeWallCalendar(THREE, { date = new Date(), aniso = 4, tint = 0xffffff
     if (u >= 1) slide = null;
     return true;
   }
-  // the nail, the two screw eyes near the top corners and the twisted wire between them
+  // the nail, and the twisted wire it hangs by: fixed to the back of the board near its top corners, so all that shows
+  // of it is the V from the top edge up to the nail (it had screw eyes on the face until 2026-12-01)
   const metal = new THREE.MeshBasicMaterial({ color: C.wire }), nailMat = new THREE.MeshBasicMaterial({ color: C.nail });
   const nail = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.014, 10), nailMat); nail.rotation.x = Math.PI / 2; nail.position.z = 0.007;
   const head = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0012, 16), nailMat); head.rotation.x = Math.PI / 2; head.position.z = 0.0146;
   group.add(nail, head);
-  const eyeY = -DROP - 0.058 * K, eyeX = W / 2 - 0.05 * K, eyeZ = DEPTH + 0.004;
+  const fixY = -DROP - 0.09 * K, fixX = W / 2 - 0.06 * K, fixZ = 0.005;     // (inside the board: hidden by it)
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.0042, 0.0011, 8, 20), metal); eye.position.set(sx * eyeX, eyeY + 0.0042, eyeZ);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.005, 6), metal); stem.rotation.x = Math.PI / 2; stem.position.set(sx * eyeX, eyeY, DEPTH + 0.0015);
-    group.add(eye, stem);
-    // two strands twisted round each other, from the eye up to just under the nail's head
-    const a = new THREE.Vector3(sx * eyeX, eyeY + 0.008, eyeZ), b = new THREE.Vector3(0, -0.002, 0.0125), dir = b.clone().sub(a), len = dir.length();
+    // two strands twisted round each other, from the back of the board up to the nail, just behind its head
+    const a = new THREE.Vector3(sx * fixX, fixY, fixZ), b = new THREE.Vector3(0, -0.002, 0.009), dir = b.clone().sub(a), len = dir.length();
     const n1 = new THREE.Vector3(0, 0, 1).cross(dir).normalize(), n2 = dir.clone().cross(n1).normalize();
     for (const k of [0, 1]) {
       const pts = [];
@@ -3428,11 +3426,12 @@ if (wallCal) {
 
 // ---- the reading calendar, on the wall calendar itself. Tap the board and you walk up to it, square on, and its
 // panels turn into a calendar of the books you finished: a month at a time (each finished book's cover on the day you
-// finished it, the days you timed your reading underlined, the month's books listed under), or a whole year with its
-// total and a tile for each month. The reading goal's progress bar sits under either. MONTH and YEAR are tabs painted
-// on the board, the arrows either side of the title go back and on (so does a swipe), a cover or a listed book takes
-// you to it on the shelves, and the goal is set and changed on the board as well. Tap off the board, or the back
-// arrow, to step back into the room. (Until 2026-12-01 all this was a sheet that rose over the room.)
+// finished it, the days you timed your reading underlined, the month's books listed under), or a whole year: a tile
+// for each month, and the reading goal's progress bar under them. MONTH and YEAR are tabs painted on the board, the
+// arrows either side of the title go back and on (so does a swipe), TODAY at its foot comes back to this month, a
+// cover or a listed book takes you to it on the shelves, and the goal is set and changed on the board as well. Tap
+// off the board, or the back arrow, to step back into the room. (Until 2026-12-01 all this was a sheet that rose over
+// the room.)
 let calOpen = false, calView = "month", calY = new Date().getFullYear(), calM = new Date().getMonth(), calT = 0;
 let calHits = [], calPaintT = 0, goalEdit = false, goalDraft = 24;
 const calhud = $("calhud"), goalIn = $("goalIn");
@@ -3481,8 +3480,9 @@ function calButton(g, F, x, cy, w, h, label, primary) {
   g.lineWidth = 2.5; g.strokeStyle = primary ? "rgba(40,8,6,.8)" : "rgba(42,29,18,.55)"; g.strokeRect(x, cy - h / 2, w, h);
   F.drawText(g, label, x + w / 2, cy + 9, 25, primary ? F.C.lettering : F.C.ink, 3);
 }
-// the goal: how far along, against an even pace (or setting it, with - and +, or typed)
-function calGoal(g, F, y0, inMonth, hit, rand) {
+// the goal: how far along (or setting it, with - and +, or typed). The tick on the bar is where an even pace would have
+// you today.
+function calGoal(g, F, y0, hit, rand) {
   const y = calY, n = finishedIn(y).length, gl = +goals[y] || 0, now = new Date(), thisYear = now.getFullYear() === y;
   const X0 = 72, X1 = 952, ink = F.C.ink, soft = "rgba(42,29,18,.72)";
   F.paper(g, X0, y0, X1, y0 + 132, rand);
@@ -3510,13 +3510,11 @@ function calGoal(g, F, y0, inMonth, hit, rand) {
   }
   const pct = Math.min(100, n / gl * 100);
   const start = new Date(y, 0, 1), end = new Date(y + 1, 0, 1), frac = Math.min(1, Math.max(0, (now - start) / (end - start)));
-  const ahead = Math.round(n - gl * frac);
-  const pace = n >= gl ? `Goal reached${n > gl ? ` — ${n - gl} more than you planned` : ""}.`
-    : !thisYear ? (now > end ? `Finished ${gl - n} short of the goal.` : `${gl} to read in ${y}.`)
-    : ahead > 0 ? `${ahead} ${ahead === 1 ? "book" : "books"} ahead of schedule.` : ahead < 0 ? `${-ahead} ${ahead === -1 ? "book" : "books"} behind schedule — ${gl - n} to go.` : `Right on schedule — ${gl - n} to go.`;
+  const note = n >= gl ? `Goal reached${n > gl ? ` — ${n - gl} more than you planned` : ""}.`
+    : !thisYear ? (now > end ? `Finished ${gl - n} short of the goal.` : `${gl} to read in ${y}.`) : `${gl - n} to go.`;
   const w = calText(g, F, String(n), 104, y0 + 50, 46, ink, { align: "left" });
   calText(g, F, `of ${gl} ${gl === 1 ? "book" : "books"}`, 104 + w + 12, y0 + 50, 30, soft, { align: "left", italic: true });
-  F.drawText(g, inMonth ? `${y} GOAL` : "CHANGE", inMonth ? 850 : 860, y0 + 46, 22, soft, 4);
+  F.drawText(g, "CHANGE", 860, y0 + 46, 22, soft, 4);
   // the bar: a groove in the paper, filled in oxblood; a tick where an even pace would have you today
   const bx0 = 104, bx1 = 920, by = y0 + 66, bh = 20;
   g.fillStyle = "rgba(70,45,22,.22)"; g.fillRect(bx0, by, bx1 - bx0, bh);
@@ -3525,12 +3523,15 @@ function calGoal(g, F, y0, inMonth, hit, rand) {
   g.fillStyle = "rgba(255,200,170,.22)"; g.fillRect(bx0, by + 3, (bx1 - bx0) * pct / 100, 3);
   g.strokeStyle = "rgba(42,29,18,.55)"; g.lineWidth = 2; g.strokeRect(bx0, by, bx1 - bx0, bh);
   if (thisYear && n < gl) { g.fillStyle = ink; g.fillRect(bx0 + (bx1 - bx0) * frac - 1.5, by - 7, 3, bh + 14); }
-  calText(g, F, `${Math.round(pct)}% · ${pace}`, 104, y0 + 120, 26, soft, { align: "left", italic: true, max: 816 });
-  hit(X0, y0, X1, y0 + 132, inMonth ? () => { calView = "year"; paintCal(); } : () => { goalEdit = true; goalDraft = gl; paintCal(); });
+  calText(g, F, `${Math.round(pct)}% · ${note}`, 104, y0 + 120, 26, soft, { align: "left", italic: true, max: 816 });
+  hit(X0, y0, X1, y0 + 132, () => { goalEdit = true; goalDraft = gl; paintCal(); });
 }
 function saveGoalDraft() { goals[calY] = Math.max(1, Math.min(999, goalDraft)); saveGoals(); goalEdit = false; goalIn.blur(); paintCal(); }
-function paintCal() {
-  if (!wallCal) return;
+// painted on the next frame, once, however many taps come before it (each painting redraws the whole face and sends
+// it to the graphics card again)
+let calPaintQ = 0;
+function paintCal() { if (wallCal && !calPaintQ) calPaintQ = requestAnimationFrame(() => { calPaintQ = 0; paintCalNow(); }); }
+function paintCalNow() {
   const hits = [], hit = (x0, y0, x1, y1, act) => hits.push({ x0, y0, x1, y1, act });
   const now = new Date();
   let sub = "";
@@ -3582,11 +3583,10 @@ function paintCal() {
       const n = list.length, mt = secsIn(new Date(calY, calM, 1).getTime(), new Date(calY, calM + 1, 1).getTime());
       calText(g, F, `${n ? `${n === 1 ? "One book" : n + " books"} finished in ${MONTHS[calM]}` : `No books finished in ${MONTHS[calM]} yet`}${mt ? ` · ${fmtDur(mt)} of reading timed` : ""}`,
         512, 1180, 29, cream, { italic: true, weight: 500, max: 860 });
-      calGoal(g, F, 1198, true, hit, rand);
-      // the month's books, the first three
+      // the month's books, the first four
       if (n) {
-        const shown = list.slice(0, 3), RY = 1346, RH = 46;
-        F.paper(g, X0, RY - 4, X1, RY + RH * shown.length + 8 + (n > 3 ? 34 : 0), rand);
+        const shown = list.slice(0, 4), RY = 1206, RH = 46;
+        F.paper(g, X0, RY - 4, X1, RY + RH * shown.length + 8 + (n > 4 ? 34 : 0), rand);
         shown.forEach((x, i) => {
           const y = RY + i * RH;
           calCover(g, x.b, 92, y + 5, 26, 38);
@@ -3595,16 +3595,12 @@ function paintCal() {
           F.drawText(g, `${x.on.d} ${MONTHS[x.on.m].slice(0, 3).toUpperCase()}`, 884, y + 31, 21, soft, 2);
           hit(X0, y, X1, y + RH, () => calGo(x.b.id));
         });
-        if (n > 3) calText(g, F, `and ${n - 3} more — each on its day above`, 512, RY + RH * 3 + 28, 23, soft, { italic: true });
-      } else F.ornament(g, 1420);
+        if (n > 4) calText(g, F, `and ${n - 4} more — each on its day above`, 512, RY + RH * 4 + 28, 23, soft, { italic: true });
+      }
       sub = `${MONTHS[calM]} ${calY} · ${n ? `${n} finished` : "none finished yet"}`;
     } else {
-      const all = finishedIn(calY), n = all.length, yt = secsIn(new Date(calY, 0, 1).getTime(), new Date(calY + 1, 0, 1).getTime());
-      calText(g, F, String(n), 512, 570, 104, cream, { weight: 500 });   // (its figures dip below the line: room under it)
-      calText(g, F, `${n === 1 ? "book" : "books"} read in ${calY}`, 512, 636, 31, cream, { italic: true, weight: 500 });
-      if (yt) calText(g, F, `${fmtDur(yt)} of reading timed`, 512, 668, 23, "rgba(227,210,174,.75)", { italic: true, weight: 500 });
-      calGoal(g, F, 688, false, hit, rand);
-      const X0 = 72, X1 = 952, TY0 = 838, TY1 = 1414, tw = (X1 - X0) / 3, th = (TY1 - TY0) / 4;
+      const all = finishedIn(calY), n = all.length;
+      const X0 = 72, X1 = 952, TY0 = 494, TY1 = 1276, tw = (X1 - X0) / 3, th = (TY1 - TY0) / 4;
       F.paper(g, X0, TY0, X1, TY1, rand);
       g.strokeStyle = "rgba(42,29,18,.15)"; g.lineWidth = 1.5; g.beginPath();
       for (let i = 1; i < 3; i++) { g.moveTo(X0 + tw * i, TY0 + 8); g.lineTo(X0 + tw * i, TY1 - 8); }
@@ -3612,16 +3608,21 @@ function paintCal() {
       g.stroke();
       MONTHS.forEach((name, m) => {
         const x0 = X0 + (m % 3) * tw, y0 = TY0 + Math.floor(m / 3) * th, xs = all.filter(x => x.on.m === m);
-        F.drawText(g, name.slice(0, 3).toUpperCase(), x0 + 50, y0 + 38, 23, soft, 3);
-        calText(g, F, String(xs.length), x0 + 22, y0 + 104, 54, xs.length ? ink : "rgba(42,29,18,.25)", { align: "left", weight: 500 });
-        const k = Math.min(5, xs.length), cwid = 40, chgt = 60, step = 22, sx = x0 + tw - 16 - cwid - (k - 1) * step;
+        F.drawText(g, name.slice(0, 3).toUpperCase(), x0 + 50, y0 + 42, 25, soft, 3);
+        calText(g, F, String(xs.length), x0 + 22, y0 + 116, 58, xs.length ? ink : "rgba(42,29,18,.25)", { align: "left", weight: 500 });
+        const k = Math.min(5, xs.length), cwid = 50, chgt = 75, step = 24, sx = x0 + tw - 16 - cwid - (k - 1) * step;
         for (let i = 0; i < k; i++) calCover(g, xs[i].b, sx + i * step, y0 + th - 14 - chgt, cwid, chgt, i % 2 ? 0.05 : -0.04);
         if (now.getFullYear() === calY && now.getMonth() === m) { g.strokeStyle = C.marker; g.lineWidth = 6; g.strokeRect(x0 + 6, y0 + 6, tw - 12, th - 12); }
         hit(x0, y0, x0 + tw, y0 + th, () => { calM = m; calView = "month"; goalEdit = false; goalIn.blur(); paintCal(); });
       });
-      F.ornament(g, 1468);
+      calGoal(g, F, 1298, hit, rand);
       sub = `${calY} · ${n} ${n === 1 ? "book" : "books"} read`;
     }
+    // TODAY: a parchment plaque like the tabs, where the ornament was
+    F.paper(g, 402, 1446, 622, 1502, rand);
+    g.lineWidth = 3; g.strokeStyle = "rgba(10,6,3,.6)"; g.strokeRect(402, 1446, 220, 56);
+    F.drawText(g, "TODAY", 512, 1485, 30, ink, 5);
+    hit(512 - 130, 1436, 512 + 130, 1512, calToday);
   });
   calHits = hits;
   $("calSub").textContent = sub;
@@ -3629,6 +3630,9 @@ function paintCal() {
 function calStep(dir) {
   if (calView === "month") { calM += dir; if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { calM = 0; calY++; } } else calY += dir;
   goalEdit = false; goalIn.blur(); paintCal();
+}
+function calToday() {                                   // back to this month (today framed on it)
+  const now = new Date(); calView = "month"; calY = now.getFullYear(); calM = now.getMonth(); goalEdit = false; goalIn.blur(); paintCal();
 }
 function calGo(id) {                                     // a finished book: go to it on the shelves
   closeCalendar(true); setMode("shelf");
@@ -3641,12 +3645,12 @@ function openCalendar() {
   benchFocus = false; hideHint();
   const now = new Date();
   calOpen = true; calView = "month"; goalEdit = false; calY = now.getFullYear(); calM = now.getMonth();
-  calFrame(); paintCal(); calhud.classList.add("on");
+  calFrame(); paintCalNow(); calhud.classList.add("on");
   clearTimeout(calT); calT = setTimeout(() => { if (calOpen) wallCal.setOpen(true, reduced); }, reduced ? 0 : 500);   // (once you're nearly there)
 }
 function closeCalendar(quiet) {
   if (!calOpen) return;
-  calOpen = false; goalEdit = false; clearTimeout(calT); clearTimeout(calPaintT);
+  calOpen = false; goalEdit = false; clearTimeout(calT); clearTimeout(calPaintT); cancelAnimationFrame(calPaintQ); calPaintQ = 0;
   wallCal.setOpen(false, reduced); calhud.classList.remove("on"); goalIn.blur();
   if (mode === "room") { roomView(); if (!quiet) { tYaw = 0; tPitch = 0; tZoom = 1; } }
 }
