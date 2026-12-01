@@ -1694,7 +1694,6 @@ function choose(slot, key) {
   if (slot === "pet") return choosePet(key);
   if (chosen[slot] === key) return;
   chosen[slot] = key; show(slot, key, true);
-  if (slot === "table") placeCalendar();               // the calendar stands where this table has room for it
   if (slot === "seat") { seatSpots(); benchFocus = false; buildShelves(); syncOpenBook(); }   // the reading stack goes with the seat
   try { localStorage.setItem(STORE, JSON.stringify(chosen)); } catch (e) {}
   renderCards();
@@ -3075,61 +3074,16 @@ addEventListener("keydown", e => {
 function goBay(i) { i = clamp(i, 0, NB - 1); if (!lift && !dlift) closeBook(true); glide = null; bay = i; sx = bayMid(i); shelfFrame(); syncNudges(); }
 selectSlot("table");
 
-// ---- the desk calendar on the side table: today's date on a page you can read from the chair. Tap it and it comes
-// close, and a calendar of the books you finished opens: a month at a time, or a whole year with its total.
-// Where it stands on each side table. The Ivanna table's round top is smaller (21.7 cm radius), so on that one it
-// stands nearer the middle; at the usual spot its front edge would hang 4-5 cm over the rim.
-const CAL_HOME = { x: 1.02, y: 0.50 }, CAL_SPOT = { table_ivanna: { x: 1.005, y: 0.565 } };
-const CAL_AT = { ...CAL_HOME, z: 0.665 }, calsheet = $("calsheet");
-function placeCalendar() {
-  Object.assign(CAL_AT, CAL_SPOT[chosen.table] || CAL_HOME);
-  calendar.position.copy(B(CAL_AT.x, CAL_AT.y, CAL_AT.z));
-  calendar.rotation.y = Math.atan2(CAM.x - calendar.position.x, CAM.z - calendar.position.z) - 0.25;   // turned a little towards the chair side
-}
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const calendar = new THREE.Group(), calFace = document.createElement("canvas"); calFace.width = 512; calFace.height = 440;
-function drawCalFace() {
-  const g = calFace.getContext("2d"), d = new Date(), W = 512, H = 440;
-  g.fillStyle = "#efe4cc"; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(90,60,30,${Math.random()*0.05})`; g.fillRect(Math.random()*W, Math.random()*H, 2, 2); }   // paper tooth
-  g.fillStyle = "#7b2d26"; g.fillRect(0, 0, W, 118);
-  g.fillStyle = "#f3e6cc"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = "600 52px 'Cormorant Garamond', Georgia, serif"; g.fillText(MONTHS[d.getMonth()].toUpperCase(), W/2, 74);
-  for (let x = 46; x < W; x += 42) { g.fillStyle = "#1b1410"; g.beginPath(); g.arc(x, 20, 8, 0, 7); g.fill(); g.strokeStyle = "#9a8a6a"; g.lineWidth = 3; g.beginPath(); g.arc(x, 12, 9, Math.PI, 0); g.stroke(); }
-  g.fillStyle = "#2a1d12"; g.font = "500 220px 'Cormorant Garamond', Georgia, serif"; g.fillText(String(d.getDate()), W/2, 262);
-  g.fillStyle = "#6b5a44"; g.font = "italic 500 44px 'Cormorant Garamond', Georgia, serif"; g.fillText(DAYS[d.getDay()], W/2, 396);
-  calTex.needsUpdate = true;
-}
-const calTex = new THREE.CanvasTexture(calFace); calTex.colorSpace = THREE.SRGBColorSpace; calTex.anisotropy = aniso;
-{
-  const w = 0.13, h = 0.112, tilt = 0.30, lit = new THREE.Color(0xd8c3a2);
-  const off = h*Math.sin(tilt), cy = h/2*Math.cos(tilt);
-  const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: calTex, color: lit }));
-  front.position.set(0, cy, off - h/2*Math.sin(tilt)); front.rotation.x = -tilt;
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3a2618).multiply(lit), side: THREE.DoubleSide }));
-  back.position.set(0, cy, -off + h/2*Math.sin(tilt)); back.rotation.x = tilt;
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, w*0.96, 12), new THREE.MeshBasicMaterial({ color: 0x5a4a32 }));
-  ring.rotation.z = Math.PI/2; ring.position.set(0, h*Math.cos(tilt) + 0.002, 0);
-  const sc = document.createElement("canvas"); sc.width = sc.height = 64; const sg = sc.getContext("2d");
-  const gr = sg.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, "rgba(0,0,0,.5)"); gr.addColorStop(1, "rgba(0,0,0,0)"); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(w*1.3, off*2.6 + 0.02), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-  shade.rotation.x = -Math.PI/2; shade.position.y = 0.0015;
-  calendar.add(shade, front, back, ring);
-  calendar.scale.setScalar(1.3); placeCalendar();   // a little bigger than life, to read from the chair
-  for (const m of [front, back, ring]) m.userData.calendar = true;
-  scene.add(calendar); drawCalFace();
-  document.fonts?.ready.then(drawCalFace);
-  setInterval(() => { if (new Date().getDate() !== calDay) { calDay = new Date().getDate(); drawCalFace(); wallCal?.setDate(new Date(), true); } }, 60000);
-}
-var calDay = new Date().getDate();
-
 // ---- the Ex Libris wall calendar (calendar/wallcalendar.js, put in here by build.py) where the two frames hung: on
 // the alcove's side wall under the sconce, centred between the window wall (SEAT_X + 0.016: vault.py's _X0) and the
 // bookcase's end, its back to the wall (Blender y 0.34, the bookcase's front), its nail just under the sconce. Its
-// markers show today and slide on at midnight (the interval above). The room is baked without the frames and with a
-// stand-in board of this outline in its place (beauty.py WALLCAL), so the wall has the calendar's shadow.
-const { makeWallCalendar } = (() => { // The Ex Libris wall calendar: a perpetual calendar in the manner of an old library sign. A dark ebonised board with
+// markers show today and slide on at midnight. The room is baked without the frames and with a stand-in board of this
+// outline in its place (beauty.py WALLCAL), so the wall has the calendar's shadow.
+// Tap it and the view comes close, and a calendar of the books you finished opens: a month at a time, or a whole year
+// with its total. (It took this over from the little desk calendar that stood on the side table until 2026-12-01.)
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const calsheet = $("calsheet");
+const { makeWallCalendar, WALL_CAL } = (() => { // The Ex Libris wall calendar: a perpetual calendar in the manner of an old library sign. A dark ebonised board with
 // an arched top hangs from a nail on a twisted wire; EX LIBRIS is painted across the arch in worn cream, and ANNO with
 // the year in Roman numerals under it; three parchment panels hold the days of the week, the months and the dates;
 // three oxblood frames mark today and move on at midnight. Gently worn: rubbed-through edges and corners, a few
@@ -3434,10 +3388,17 @@ function makeWallCalendar(THREE, { date = new Date(), aniso = 4, tint = 0xffffff
 
 return { makeWallCalendar, WALL_CAL }; return {}; })();
 const wallCal = makeWallCalendar ? makeWallCalendar(THREE, { aniso, tint: 0xb8a68c }) : null;
+const wallCalMeshes = [], wallCalMid = new THREE.Vector3();
 if (wallCal) {
   wallCal.group.position.copy(B((SEAT_X + 0.016 + BOOK_X) / 2, 0.3405, 1.70));
   wallCal.group.rotation.y = Math.PI;                    // its face to the room
   scene.add(wallCal.group);
+  wallCal.group.updateMatrixWorld(true);
+  wallCal.group.traverse(o => { if (o.isMesh) wallCalMeshes.push(o); });   // (any of it, to tap)
+  wallCalMid.set(0, -WALL_CAL.DROP - WALL_CAL.H / 2, WALL_CAL.DEPTH);      // the middle of its face
+  wallCal.group.localToWorld(wallCalMid);
+  let day = new Date().getDate();
+  setInterval(() => { if (new Date().getDate() !== day) { day = new Date().getDate(); wallCal.setDate(new Date(), true); } }, 60000);
 }
 
 let calOpen = false, calView = "month", calY = new Date().getFullYear(), calM = new Date().getMonth();
@@ -3486,7 +3447,9 @@ function openCalendar() {
   benchFocus = false;
   calOpen = true; calView = "month"; calY = new Date().getFullYear(); calM = new Date().getMonth();
   renderCal(); hideHint();
-  aimAt(B(CAL_AT.x, CAL_AT.y, CAL_AT.z + 0.07), 4.4);        // close up on the calendar first, then its pages rise
+  // close up on the wall calendar first (its board about two thirds of the screen's height), then its pages rise
+  const span = 2 * wallCalMid.distanceTo(CAM) * tanV();
+  aimAt(wallCalMid, clamp(Math.min(0.66 * span / WALL_CAL.H, 0.86 * span * camera.aspect / WALL_CAL.W), 1, 6));
   clearTimeout(calT); calT = setTimeout(() => { if (calOpen) calsheet.classList.add("open"); }, reduced ? 0 : 900);
 }
 let calT = 0;
@@ -4204,8 +4167,9 @@ const LTOP = LEVEL_Z.length - 1, LSPAN = LTOP ? (LEVEL_Z[LTOP] - LEVEL_Z[0]) / L
 // high (0 the lower shelves .. LTOP the upper), free, not section by section. bay and level are the section and the
 // height nearest to that, for whatever works a section at a time.
 let level = 0, sx = 0, sl = 0;
-// how far left of the middle of the view the library ladder rides (metres along the bookcase; set with the view's
-// distance, in shelfFrame): its inner stile just in at the left edge of the screen
+// how far to the side of the middle of the view the library ladder rides (metres along the bookcase; set with the
+// view's distance, in shelfFrame): its inner stile just in at the edge of the screen (the left, or at the left end of
+// the bookcase the right: frame())
 const LADDER_EDGE = 1.08;
 let ladderK = 0.49;
 const levelForZ = z => LEVEL_Z.reduce((a, c, j) => Math.abs(c - (z + 0.15)) < Math.abs(LEVEL_Z[a] - (z + 0.15)) ? j : a, 0);
@@ -4381,7 +4345,7 @@ function tap(e) {
   if (panel) return setPanel(null);
   if (calOpen) return closeCalendar();
   if (timerOpen) return closeTimer();
-  if (mode === "room" && !openBook) { const ch = pick(e, calendar.children); if (ch && ch.object.userData.calendar) return openCalendar(); }
+  if (mode === "room" && !openBook && wallCal && pick(e, wallCalMeshes)) return openCalendar();
   if (mode === "room" && !openBook && nearHourglass(e)) return openTimer();
   if (mode === "room" && !openBook && openOnBench && pick(e, openOnBench.children.flatMap(c => c.isMesh ? [c] : c.children).filter(m => m.userData.openBook))) return openTimer();
   const tag = lentTags.children.length && pick(e, lentTags.children);
@@ -6125,6 +6089,8 @@ const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), right = new TH
 const clock = new THREE.Clock();
 const LADDER = pieces.ladder, LADDER_X0 = ROOMPOS.ladder ? ROOMPOS.ladder.x : null;   // (the tall bookcase's, props.py)
 let ladderX = LADDER_X0, ladderKs = ladderK, ladderRide = false;
+let ladderSide = 1, ladderCross = null;                   // which edge of the screen it rides at (1 the left, -1 the right); crossing over
+const LADDER_CROSS = 900;                                 // (ms, to roll across the screen)
 // the ladder's outline where it was baked, to tell whether it's in sight anywhere along the rail. It casts no moon
 // shadow: it moves with every scroll, and redrawing the shadows each time would cost the scroll its smoothness
 const ladderBox0 = new THREE.Box3(), ladderBox = new THREE.Box3(), ladderOff = new THREE.Vector3(), viewFr = new THREE.Frustum(), viewPV = new THREE.Matrix4();
@@ -6145,25 +6111,36 @@ function frame() {
   right.crossVectors(dir, up).normalize();
   dir.applyAxisAngle(right, -pitch);
   camera.lookAt(dir.add(camera.position));
-  // the library ladder, at the shelves, rides along at the left edge of the screen (+x is to the left) as you scroll,
-  // where the rail's ends allow (its hooks just inside the end brackets). Just come to the shelves, it rolls over to
-  // you first, or is simply there if that's out of sight. Back past the side table (out of the room's view) when you
-  // leave the shelves.
+  // the library ladder, at the shelves, rides along at one edge of the screen as you scroll: the left (+x is to the
+  // left) to begin with. When that edge comes to the end of the bookcase (the ladder's hooks at the rail's end
+  // bracket), it would stop there in front of the end section's books, so instead it rolls across to the other edge
+  // and rides there, until you come to the other end, where it crosses back. Just come to the shelves, it rolls over
+  // to you first, or is simply there if that's out of sight. Back past the side table (out of the room's view) when
+  // you leave the shelves.
   if (LADDER && LADDER_X0 != null) {
-    let want = LADDER_X0, k = reduced ? 1 : 0.045;
+    let want = LADDER_X0, k = reduced ? 1 : 0.045, x = null;
     if (mode === "shelf") {
       ladderKs += (ladderK - ladderKs) * (reduced ? 1 : 0.075);          // (eased like the view, when its distance changes)
-      want = clamp(camPos.x + ladderKs, BOOK_X + 0.28, BAYS[NB - 1].x1 - 0.23);
-      if (ladderRide || Math.abs(want - ladderX) < 0.02) { ladderRide = true; k = 1; } else if (!reduced) k = 0.12;
-    } else ladderRide = false;
-    if (Math.abs(want - ladderX) > 1e-4) {
+      const lo = BOOK_X + 0.28, hi = BAYS[NB - 1].x1 - 0.23, at = s => camPos.x + s * ladderKs, fits = s => at(s) >= lo && at(s) <= hi;
+      if (!fits(ladderSide) && fits(-ladderSide)) {
+        ladderSide = -ladderSide;
+        if (ladderRide && !reduced) { ladderCross = { off: ladderX - clamp(at(ladderSide), lo, hi), t0: now }; ladderRide = false; }
+      }
+      want = clamp(at(ladderSide), lo, hi);
+      if (ladderCross) {                                  // crossing: from where it was to the other edge, eased, riding with the view as it goes
+        const u = Math.min(1, (now - ladderCross.t0) / LADDER_CROSS), e = u * u * (3 - 2 * u);
+        x = clamp(want + ladderCross.off * (1 - e), lo, hi);
+        if (u >= 1) { ladderCross = null; ladderRide = true; }
+      } else if (ladderRide || Math.abs(want - ladderX) < 0.02) { ladderRide = true; k = 1; } else if (!reduced) k = 0.12;
+    } else { ladderRide = false; ladderCross = null; }
+    if (x == null && Math.abs(want - ladderX) > 1e-4) {
       if (k < 1) {
         camera.updateMatrixWorld(); viewFr.setFromProjectionMatrix(viewPV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
         if (!ladderSeen(ladderX) && !ladderSeen(want)) k = 1;
       }
-      ladderX += (want - ladderX) * k; if (Math.abs(want - ladderX) < 1e-4) ladderX = want;
-      for (const m of LADDER.meshes) m.position.x = m.userData.p0.x + (ladderX - LADDER_X0);
+      x = ladderX + (want - ladderX) * k; if (Math.abs(want - x) < 1e-4) x = want;
     }
+    if (x != null && x !== ladderX) { ladderX = x; for (const m of LADDER.meshes) m.position.x = m.userData.p0.x + (ladderX - LADDER_X0); }
   }
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], u = Math.min(1, (now - p.t0) / 380), s = 0.9 + 0.1 * easeBack(u);
