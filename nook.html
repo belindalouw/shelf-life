@@ -396,6 +396,13 @@ body { margin: 0; background: var(--night); color: var(--parchment); overflow: h
   <div id="bookbody"></div>
 </section>
 
+<header class="shelfhud" id="readhud" aria-label="Reading">
+  <button class="back" id="readBack" type="button" aria-label="Stand up: back to the nook">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="ttl"><h2>Reading</h2><p id="readSub" aria-live="off"></p></div>
+  <button class="back" id="readTimer" type="button" aria-label="The reading timer: stop or keep reading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg></button>
+</header>
 <header class="shelfhud" id="calhud" aria-label="Reading calendar">
   <button class="back" id="calBack" type="button" aria-label="Back to the nook">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -2982,6 +2989,7 @@ function updateCount() {
   syncNudges();
 }
 function setMode(m) {
+  standUp();
   closeCalendar(true); closeTimer(true); benchFocus = false;
   if (m !== "shelf") { closeBook(true); setPanel(null); dropLift(true); }
   mode = m;
@@ -3627,7 +3635,7 @@ function calGo(id) {                                     // a finished book: go 
 function openCalendar() {
   if (!wallCal) return;
   if (mode !== "room") setMode("room");
-  benchFocus = false; hideHint();
+  benchFocus = false; hideHint(); standUp();
   const now = new Date();
   calOpen = true; calView = "month"; goalEdit = false; calY = now.getFullYear(); calM = now.getMonth();
   calFrame(); paintCalNow(); calhud.classList.add("on");
@@ -3649,12 +3657,16 @@ $("calBack").addEventListener("click", () => closeCalendar());
 goalIn.addEventListener("input", () => { const v = Math.round(+goalIn.value); if (v > 0) { goalDraft = Math.min(999, v); paintCal(); } });
 goalIn.addEventListener("keydown", e => { if (e.key === "Enter") saveGoalDraft(); else if (e.key === "Escape") { goalEdit = false; goalIn.blur(); paintCal(); } });
 
-// ---- the hourglass on the side table is the reading timer. Tap it, choose the book you're reading, and it turns
+// ---- the hourglass on the window sill is the reading timer. Tap it, choose the book you're reading, and it turns
 // over; the sand runs while you read (a glass every half hour, turning itself again). Stop, and the time is kept
 // against that book. The running timer is remembered, so closing the page doesn't lose it.
-// It is the clear glass one (blender/decor/hourglass: the shelf decor's glass, g_sandglass, 20 cm tall, base at 0),
-// standing where the baked wooden one (props.py hourglass, now hidden) stood; its sand is drawn here, so it can run.
-const HG = { x: 0.80, y: 0.60, z: 0.665, s: 1, h: 0.20 };           // where (props.py HG_AT, TOP), its scale, its height
+// It is the clear glass one (blender/decor/hourglass: the shelf decor's glass, g_sandglass, 20 cm tall, base at 0); its
+// sand is drawn here, so it can run. It stands on the stone sill (0.83 m) just right of the first mullion, at the edge
+// of the window's middle light (as far along as a phone's view of the room still reaches), in line with the candles
+// (vault.py CANDLE_X), a little to the left of where you sit to read, so it's in front of you while you do. Until 2026-12-01 it stood on the side table, where the baked wooden hourglass
+// (props.py hourglass, hidden) stands; that one's contact shadow comes along, drawn in to the glass's smaller foot.
+const HG = { x: SEAT_X + 0.016 - 0.07, y: 1.50, z: 0.83, s: 1, h: 0.20 };   // where, its scale, its height
+const HG_TABLE = { x: 0.80, y: 0.60, z: 0.665 };                      // (where the baked one stands: props.py HG_AT, TOP)
 // the lower bulb's inside [z, r] (measured off the model: its two bulbs match to about a millimetre, so the upper
 // mirrors it), from the flat of its floor up to the neck
 const HG_GLASS = [[0.0026, 0.0200], [0.0037, 0.0309], [0.0063, 0.0338], [0.0088, 0.0382], [0.0112, 0.0403], [0.0138, 0.0422],
@@ -3683,9 +3695,10 @@ const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0006, 0.0006, 1, 6).t
 {
   const c = B(HG.x, HG.y, HG.z + HG.h*HG.s/2);
   hgPivot.position.copy(c); hgPivot.rotation.y = 0.4; scene.add(hgPivot);
-  // the baked wooden hourglass goes (its contact shadow stays, drawn in to the glass's smaller foot)
+  // the baked wooden hourglass goes (its contact shadow comes to the sill, drawn in to the glass's smaller foot)
+  const toSill = B(HG.x, HG.y, HG.z).sub(B(HG_TABLE.x, HG_TABLE.y, HG_TABLE.z));
   for (const m of pieces.hourglass?.meshes || []) {
-    if (/^d_/.test(m.name)) { m.scale.multiplyScalar(0.62); m.userData.s0 = m.scale.clone(); } else m.visible = false;
+    if (/^d_/.test(m.name)) { m.scale.multiplyScalar(0.62); m.userData.s0 = m.scale.clone(); m.position.add(toSill); } else m.visible = false;
   }
   hgSand.scale.setScalar(HG.s); hgSand.position.y = -HG.h*HG.s/2;     // the sand (and the glass) in the hourglass's own units, base at 0
   for (const m of [sandTop, sandBot, stream]) { m.renderOrder = 3; m.userData.hourglass = true; hgSand.add(m); }
@@ -3799,9 +3812,10 @@ function startTimer(id) {
   sandRest = 0; drawSand(0); flipHourglass();
   syncPill(); renderTimer();
   toast(`Timing “${b.title}”. Enjoy.`);
-  // let the hourglass turn over, then step back to see the room
+  // let the hourglass turn over, then sit down on the window seat to read (or, with the armchair, step back to see the room)
   clearTimeout(roomT); roomT = setTimeout(() => {
     if (!timer) return;
+    if (canRead()) return enterReading();
     if (timerOpen) closeTimer(); else if (mode !== "room") setMode("room"); else { tYaw = 0; tPitch = 0; tZoom = 1; }
   }, reduced ? 0 : 1100);
 }
@@ -3809,6 +3823,7 @@ let roomT = 0;
 function stopTimer(save, mins) {
   if (!timer) return;
   const b = library.find(x => x.id === timer.id), t = timer, secs = elapsed(), top = hgFlip ? 1 : 1 - (secs % HG_CYCLE) / HG_CYCLE;
+  if (readView) { roomView(); if (timerOpen) aimAt(B(HG.x, HG.y, HG.z + 0.10), 3.4, timersheet, 0.55); }   // you stand up from the seat
   timer = null; timerStop = false; saveTimer(); sandRest = Math.min(1, Math.max(0, top)); sandShown = null; syncPill();
   clearTimeout(roomT); buildShelves();                   // the book closes and goes back on the stack
   if (save && b) {
@@ -3821,8 +3836,9 @@ function stopTimer(save, mins) {
 }
 function syncPill() {
   const b = timer && library.find(x => x.id === timer.id);
-  readpill.classList.toggle("on", !!timer);
+  readpill.classList.toggle("on", !!timer && !readView);
   if (timer) $("readpillT").innerHTML = `${b ? esc(b.title) : "Reading"} · <b>${hms(elapsed())}</b>`;
+  if (timer) $("readSub").textContent = `${b ? b.title + " \u00b7 " : ""}${hms(elapsed())}`;
 }
 setInterval(() => { if (!timer) return; syncPill(); const c = $("tClock"); if (c && timerOpen) c.textContent = hms(elapsed()); }, 1000);
 syncPill();
@@ -3837,7 +3853,7 @@ function openTimer() {
   if (mode !== "room") setMode("room");
   closeBook(true); closeCalendar(true); benchFocus = false;
   timerOpen = true; timerStop = false; renderTimer(); hideHint();
-  aimAt(B(HG.x, HG.y, HG.z + 0.10), 3.4, timersheet, 0.55);          // the hourglass sits in the space above the panel
+  if (!readView) aimAt(B(HG.x, HG.y, HG.z + 0.10), 3.4, timersheet, 0.55);   // the hourglass sits in the space above the panel
   clearTimeout(timerT); timerT = setTimeout(() => { if (timerOpen) timersheet.classList.add("open"); }, reduced ? 0 : 900);
 }
 function closeTimer(quiet) {
@@ -3968,8 +3984,55 @@ function syncOpenBook() {
   grp.rotation.order = "YXZ";
   grp.rotation.y = Math.atan2(CAM.x - grp.position.x, CAM.z - grp.position.z) + 0.18;
   grp.rotation.x = 0.04; grp.rotation.z = -0.03;
+  grp.userData.yaw0 = grp.rotation.y;
+  if (readView) grp.rotation.y = Math.atan2(tPos.x - grp.position.x, tPos.z - grp.position.z);   // (rebuilt while you read)
   scene.add(grp); openOnBench = grp;
 }
+
+// ---- reading on the window seat. Once the hourglass has turned you sit on the seat, at its near end with your back to
+// the end wall, looking along it: the cushion below you, the book lying open on it in front of you (at the foot of the
+// view), the window and the night beyond on your left with the hourglass on its sill, the room on your right. Drag to
+// look about from there. The back arrow, or any of the tabs, stands
+// you up again; the hourglass (on the sill or in the header), or the book, opens
+// the timer to stop. With the armchair chosen there's no sitting down: the room stays as it was.
+var readView = false;                                    // (var: roomView, which ends it, can run before this line)
+const canRead = () => chosen.seat === "seat_bench";
+// where your eyes are: sitting on the cushion (58 cm) near the seat's near end, towards its front, the pillows just
+// behind you (out of the view); and the way you look: along the seat (Blender +y), turned left towards the
+// window (a narrow phone further, to keep the hourglass in), down just enough that the book on the cushion sits at the
+// foot of the view, and wide enough (a phone wider) to take in the window, the book and (wider screens) some of the
+// room on the right
+const READ_EYE = { x: SEAT_X + 0.016 + 0.73, y: 0.98, z: 1.12 };
+const readAt = (tall, wide) => tall + (wide - tall) * clamp((camera.aspect - 0.6) / 1.18, 0, 1);
+function readFrame() {
+  const z = readAt(0.56, 0.72), yaw = readAt(0.55, 0.30), at = readAt(0.84, 0.85);   // how wide; how far left; the book's place down the screen
+  const eye = B(READ_EYE.x, READ_EYE.y, READ_EYE.z), v = B(OPEN_AT.x, OPEN_AT.y, OPEN_AT.z + 0.02).sub(eye);
+  const pitch = Math.atan2(-v.y, Math.hypot(v.x, v.z)) - Math.atan((2 * at - 1) * tanV() / z);   // down just enough to put the book there
+  tPos.copy(eye);
+  tBase.copy(B(-Math.sin(yaw) * Math.cos(pitch), Math.cos(yaw) * Math.cos(pitch), -Math.sin(pitch))).normalize();
+  tYaw = 0; tPitch = 0; tZoom = z;
+}
+// The room is built only as far as its usual view sees: past the end of the alcove, on the side away from the
+// bookcase, it stops (its floor runs out at about y 5.9 m, and nothing stands beyond). Looking along the seat you see
+// that way, so a plain dark wall closes it off there, the far side of the room in the dark. Nothing else looks that way.
+{
+  const c = document.createElement("canvas"); c.width = 8; c.height = 256; const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#030201"); gr.addColorStop(0.75, "#0b0705"); gr.addColorStop(1, "#140d08");
+  g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(12, 7), new THREE.MeshBasicMaterial({ map: t }));
+  far.position.copy(B(4.0, 5.5, 3.5)); far.name = "farwall"; scene.add(far);   // (facing back into the room: +z is Blender -y)
+}
+function enterReading() {
+  if (!canRead() || !timer) return;
+  if (mode !== "room") setMode("room");
+  closeBook(true); closeCalendar(true); closeTimer(true); benchFocus = false;
+  readView = true; readFrame(); $("readhud").classList.add("on"); syncPill();
+  flashHint("tap the hourglass when you stop reading");
+}
+function standUp() { if (!readView) return; readView = false; $("readhud").classList.remove("on"); syncPill(); }
+$("readBack").addEventListener("click", () => setMode("room"));
+$("readTimer").addEventListener("click", () => openTimer());
 
 // ---- the reading goal: a number of books for the year, kept apart from the library (the shelf page rewrites that)
 let goals = {};
@@ -4306,7 +4369,7 @@ function aimSlot(id) {
   const s = id === "pet" ? PET_SLOT : SLOTS.find(x => x.id === id);
   aimAt(typeof s.focus === "function" ? s.focus() : s.focus, s.zoom, sheet, 0.58);
 }
-function roomView() { tPos.copy(CAM); tBase.copy(ROOM_BASE); }
+function roomView() { standUp(); tPos.copy(CAM); tBase.copy(ROOM_BASE); }
 // square on to section i, far enough back that its shelves fill the space between the header and the panel below
 function shelfDist() {
   const top = hudFrac(), bot = panel ? restingTop(panelEl()) : 1 - barFrac();
@@ -4505,7 +4568,7 @@ function tap(e) {
   if (timerOpen) return closeTimer();
   if (mode === "room" && !openBook && wallCal && pick(e, wallCalMeshes)) return openCalendar();
   if (mode === "room" && !openBook && nearHourglass(e)) return openTimer();
-  if (mode === "room" && !openBook && openOnBench && pick(e, openOnBench.children.flatMap(c => c.isMesh ? [c] : c.children).filter(m => m.userData.openBook))) return openTimer();
+  if (mode === "room" && !openBook && openOnBench && pick(e, openOnBench.children.flatMap(c => c.isMesh ? [c] : c.children).filter(m => m.userData.openBook))) return !readView && canRead() ? enterReading() : openTimer();
   const tag = lentTags.children.length && pick(e, lentTags.children);
   if (tag) { const s = tag.object.userData.s; if (mode !== "shelf") { bay = s.bay; setMode("shelf"); return; } if (openBook === s) closeBook(); else { bay = s.bay; showBook(s); } return; }
   const decor = [...sdInst.values()].filter(m => m.visible);
@@ -6233,7 +6296,7 @@ function resize() {
   camera.updateProjectionMatrix();
   const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
   yawLimit = Math.max(0.12, Math.min(0.49, THREE.MathUtils.degToRad(70) - hfov / 2));
-  if (openBook) bookView(openBook); else if (mode === "custom") aimSlot(activeSlot); else if (mode === "shelf") shelfFrame(); else if (calOpen) calFrame();
+  if (openBook) bookView(openBook); else if (mode === "custom") aimSlot(activeSlot); else if (mode === "shelf") shelfFrame(); else if (calOpen) calFrame(); else if (readView) readFrame();
   petFloorLine = h - $("tabbar").offsetHeight - 6;
 }
 addEventListener("resize", resize); resize();
@@ -6317,6 +6380,12 @@ function frame() {
   }
   updateHourglass(now);
   wallCal?.tick(now);
+  // the open book turns on the cushion to face you while you sit reading, and back again when you get up
+  if (openOnBench?.userData.yaw0 != null) {
+    const g = openOnBench, to = readView ? Math.atan2(tPos.x - g.position.x, tPos.z - g.position.z) : g.userData.yaw0;
+    const d = Math.atan2(Math.sin(to - g.rotation.y), Math.cos(to - g.rotation.y));
+    if (Math.abs(d) > 1e-4) g.rotation.y += d * (reduced ? 1 : 0.06);
+  }
   if (steam.visible) {
     steam.quaternion.copy(camera.quaternion);
     for (const m of steam.children) m.material.uniforms.uTime.value = reduced ? 0 : t;
