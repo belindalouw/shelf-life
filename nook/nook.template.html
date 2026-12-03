@@ -641,10 +641,13 @@ props.scene.traverse(o => {
   else { o.material = contactMat(PA[key]); o.renderOrder = 3; }
   o.userData.s0 = o.scale.clone(); piece.meshes.push(o);
 });
+// the side table and what stands on it, nudged toward the window seat (Blender metres, from where the bake put them)
+const TABLE_D = B(-0.18, 0.22, 0);
+for (const p of Object.values(pieces)) if (["table", "mug", "lamp"].includes(p.slot)) for (const m of p.meshes) m.position.add(TABLE_D);
 scene.add(props.scene);
 
 // steam over the coffee: a few soft ribbons that turn to face you
-const steam = new THREE.Group(); steam.position.copy(B(1.03, 0.75, 0.665 + 0.10));
+const steam = new THREE.Group(); steam.position.copy(B(1.03, 0.75, 0.665 + 0.10)).add(TABLE_D);
 const steamMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uSeed: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -666,11 +669,11 @@ scene.add(steam);
 
 // ---- choices
 const SLOTS = [
-  { id: "table", label: "Side table", focus: B(0.92, 0.64, 0.45), zoom: 1.05,
+  { id: "table", label: "Side table", focus: B(0.92, 0.64, 0.45).add(TABLE_D), zoom: 1.05,
     icon: '<path d="M4 7h16"/><path d="M6 7l-1 13M18 7l1 13"/><path d="M5.6 14h12.8"/>' },
   { id: "seat", label: "Seat", focus: B(-0.5, 1.45, 0.55), zoom: 1.1, icon: '' },
   { id: "rug", label: "Rug", focus: B(1.5, 1.85, 0.0), zoom: 0.95, icon: '' },
-  { id: "mug", label: "Cup", focus: B(1.03, 0.75, 0.72), zoom: 1.6,
+  { id: "mug", label: "Cup", focus: B(1.03, 0.75, 0.72).add(TABLE_D), zoom: 1.6,
     icon: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>' },
 ];
 // the companion who keeps you company (avatars/*.js, one file each): a chip of its own, its cards drawn from the
