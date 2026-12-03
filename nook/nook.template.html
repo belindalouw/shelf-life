@@ -678,7 +678,7 @@ props.scene.traverse(o => {
   o.userData.s0 = o.scale.clone(); piece.meshes.push(o);
 });
 // the side table and what stands on it, nudged toward the window seat (Blender metres, from where the bake put them)
-const TABLE_D = B(-0.18, 0.22, 0);
+const TABLE_D = B(-0.18, 0.34, 0);
 for (const p of Object.values(pieces)) if (["table", "mug", "lamp"].includes(p.slot)) for (const m of p.meshes) m.position.add(TABLE_D);
 scene.add(props.scene);
 
