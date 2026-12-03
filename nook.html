@@ -60,7 +60,9 @@ body { margin: 0; background: var(--night); color: var(--parchment); overflow: h
   padding: 10px 0 14px; transform: translateY(calc(100% + var(--tabbar) + 40px)); visibility: hidden;
   transition: transform .42s cubic-bezier(.2,.8,.2,1), visibility 0s linear .42s; }
 .sheet.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.2,.8,.2,1); }
-.sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(239,227,204,.22); margin: 0 auto 8px; }
+.sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(239,227,204,.22); margin: 0 auto 8px; position: relative; cursor: grab; }
+.sheet .grip::before { content: ""; position: absolute; inset: -10px -60px -6px; }   /* a thumb-sized place to take hold of */
+.sheet .grip, .sheet header { touch-action: none; }   /* the pull to close is ours, not the page's scroll */
 .sheet header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; }
 .sheet h2 { margin: 0; font: italic 500 24px/1.1 var(--font-display); letter-spacing: .01em; }
 .x { border: 0; background: none; color: var(--muted); font: 600 13px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase;
@@ -2798,6 +2800,7 @@ function lentTag(s) {
   m.renderOrder = 3; m.userData.s = s; lentTags.add(m);
 }
 function buildShelves() {
+  if (typeof calSoon === "function" && wallCal) calSoon();   // (the wall calendar shows what was finished)
   disposeShelves();
   for (const m of [...lentTags.children]) { lentTags.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
   byId = new Map(library.map(b => [b.id, b]));
@@ -3025,6 +3028,23 @@ $("arrangeBtn").addEventListener("click", () => setPanel(panel === "arrange" ? n
 $("addBtn").addEventListener("click", () => setPanel(panel === "add" ? null : "add"));
 $("findBtn").addEventListener("click", () => setPanel(panel === "find" ? null : "find"));
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => setPanel(null)));
+// pull a tray down by its grip or header to close it: it follows the finger, and past 80px (or a quick flick) it
+// presses the tray's own Done / Put back, so every tray closes the way its button already does; short of that it springs back
+document.querySelectorAll(".sheet").forEach(sh => {
+  let d = null;
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dy = Math.max(0, e.clientY - d.y0), fast = dy > 24 && dy / Math.max(1, performance.now() - d.t0) > 0.6;
+    d = null; sh.style.transition = ""; sh.style.transform = "";
+    if (e.type === "pointerup" && (dy > 80 || fast)) sh.querySelector("header .x:not(#addBack)")?.click();
+  };
+  sh.addEventListener("pointerdown", e => {
+    if (!sh.classList.contains("open") || !e.target.closest(".grip, header") || e.target.closest("button, input, a")) return;
+    d = { id: e.pointerId, y0: e.clientY, t0: performance.now() }; sh.setPointerCapture(e.pointerId); sh.style.transition = "none";
+  });
+  sh.addEventListener("pointermove", e => { if (d && e.pointerId === d.id) sh.style.transform = `translateY(${Math.max(0, e.clientY - d.y0)}px)`; });
+  sh.addEventListener("pointerup", end); sh.addEventListener("pointercancel", end);
+});
 $("upLevel").addEventListener("click", () => goLevel(Math.floor(sl + 0.02) + 1));
 $("downLevel").addEventListener("click", () => goLevel(Math.ceil(sl - 0.02) - 1));
 addEventListener("keydown", e => {
@@ -3431,7 +3451,7 @@ if (wallCal) {
   wallCalMid.set(0, -WALL_CAL.DROP - WALL_CAL.H / 2, WALL_CAL.DEPTH);      // the middle of its face
   wallCal.group.localToWorld(wallCalMid);
   let day = new Date().getDate();
-  setInterval(() => { if (new Date().getDate() !== day) { day = new Date().getDate(); wallCal.setDate(new Date(), true); } }, 60000);
+  setInterval(() => { if (new Date().getDate() !== day) { day = new Date().getDate(); wallCal.setDate(new Date(), true); if (!calOpen) { calY = new Date().getFullYear(); calM = new Date().getMonth(); calSoon(); } } }, 60000);
 }
 
 // ---- the reading calendar, on the wall calendar itself. Tap the board and you walk up to it, square on, and its
@@ -3461,7 +3481,9 @@ function calFrame() {
 }
 // -- painting it (in the face's pixels, 1024 across: wallcalendar.js CAL_FACE)
 const CAL_DOW = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-function calSoon() { clearTimeout(calPaintT); calPaintT = setTimeout(() => { if (calOpen) paintCal(); }, 150); }   // (a cover came in)
+// the board always wears the reading calendar, from the room as well as up close (the perpetual face only shows
+// until the first painting, a moment after the page loads). Repainted when a cover comes in or the shelves change.
+function calSoon() { clearTimeout(calPaintT); calPaintT = setTimeout(() => { if (!wallCal) return; paintCalNow(); wallCal.setOpen(true, true); }, 150); }
 function calText(g, F, s, x, y, size, color, { align = "center", weight = 600, italic = false, max = 0 } = {}) {
   let sz = size; const font = () => `${italic ? "italic " : ""}${weight} ${sz}px ${F.FONT}`;
   g.font = font(); if (max) while (sz > 12 && g.measureText(s).width > max) { sz--; g.font = font(); }
@@ -3644,7 +3666,8 @@ function openCalendar() {
 function closeCalendar(quiet) {
   if (!calOpen) return;
   calOpen = false; goalEdit = false; clearTimeout(calT); clearTimeout(calPaintT); cancelAnimationFrame(calPaintQ); calPaintQ = 0;
-  wallCal.setOpen(false, reduced); calhud.classList.remove("on"); goalIn.blur();
+  const now = new Date(); calView = "month"; calY = now.getFullYear(); calM = now.getMonth(); paintCalNow();   // (back to this month, as the room sees it)
+  calhud.classList.remove("on"); goalIn.blur();
   if (mode === "room") { roomView(); if (!quiet) { tYaw = 0; tPitch = 0; tZoom = 1; } }
 }
 function calTap(e) {                                     // a tap while it's open: on something painted on the board, or off it
