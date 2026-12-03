@@ -1,2 +1,7 @@
-blender/
+# blender/: only the scripts are tracked. The bought models, scanned textures and art (~11 GB, some licensed for
+# personal use only) stay on this machine; see blender/README.md.
+blender/*
+!blender/*.py
+!blender/README.md
+blender/*.v[0-9]*.py
 .claude/settings.local.json
