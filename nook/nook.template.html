@@ -576,6 +576,39 @@ function sunShadow(share) {
   });
   m.uniforms.share.value = share; return m;
 }
+// What shines (2026-12-03). The bake holds diffuse light only, so velvet, brass and varnish read matt. A mask
+// baked beside each texture (<key>_spec.webp, room_<group>_spec.webp: R velvet, G metal, B gloss; nook.py SHINE)
+// says where, and this adds what changes as you move: velvet brightening toward its silhouette, the moon's
+// highlight on metal and varnish, and a little warm room light glancing off gloss at low angles.
+const MOON_L = SUN.clone().negate(), MOON_C = new THREE.Color(0.55, 0.66, 1.0), ROOM_C = new THREE.Color(0.11, 0.075, 0.045);
+const SHINE_K = { sheen: 1.0, metal: 0.9, gloss: 0.35, room: 1.0 };     // tuned on the window seat and the brass
+function shineMat(map, spec) {
+  const m = new THREE.MeshBasicMaterial({ map });
+  if (!spec) return m;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uSpec: { value: spec }, uMoon: { value: MOON_L }, uMoonC: { value: MOON_C }, uRoom: { value: ROOM_C },
+      uK: { value: new THREE.Vector4(SHINE_K.sheen, SHINE_K.metal, SHINE_K.gloss, SHINE_K.room) } });
+    s.vertexShader = s.vertexShader.replace("void main() {", "varying vec3 vNw; varying vec3 vWp;\nvoid main() {")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n\tvNw = normalize(mat3(modelMatrix) * normal); vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader
+      .replace("void main() {", "uniform sampler2D uSpec; uniform vec3 uMoon, uMoonC, uRoom; uniform vec4 uK; varying vec3 vNw; varying vec3 vWp;\nvoid main() {")
+      .replace("#include <opaque_fragment>", `
+        vec3 sp = texture2D(uSpec, vMapUv).rgb;
+        vec3 N = normalize(vNw), V = normalize(cameraPosition - vWp);
+        if (dot(N, V) < 0.0) N = -N;
+        float nv = clamp(dot(N, V), 0.0, 1.0), rim = 1.0 - nv;
+        vec3 base = outgoingLight;
+        outgoingLight += sp.r * uK.x * base * rim * rim * rim;                        // velvet: the pile lights up edge-on
+        vec3 H = normalize(uMoon + V); float nh = max(dot(N, H), 0.0), nl = max(dot(N, uMoon), 0.0);
+        outgoingLight += sp.g * uK.y * mix(base * 4.0, vec3(1.0), 0.25) * uMoonC * pow(nh, 48.0) * nl;   // metal: tinted highlight
+        outgoingLight += sp.b * uK.z * uMoonC * pow(nh, 90.0) * nl;                    // varnish: a small white one
+        outgoingLight += (sp.b + 0.5 * sp.g) * uK.w * uRoom * pow(rim, 5.0);          // gloss catches the room edge-on
+        #include <opaque_fragment>`);
+  };
+  return m;
+}
+const specOf = n => P.files[n] ? loadTex(file(n), true) : Promise.resolve(null);
+
 function overlay(mesh, mat, order = 1) {
   const o = new THREE.Mesh(mesh.geometry, mat); o.renderOrder = order; o.receiveShadow = true; mesh.add(o); return o;
 }
@@ -596,11 +629,14 @@ const glassMat = new THREE.ShaderMaterial({
 });
 let bookcaseMesh = null;
 const lwseg = [];                                        // the wall beside the bookcase, a section wide each (lwseg0..)
+const roomSpec = byName(ROOM, await Promise.all(ROOM.map(n => specOf(`room_${n}_spec.webp`))));
+const propSpec = byName(keys, await Promise.all(keys.map(k => specOf(`${k}_spec.webp`))));
 room.scene.traverse(o => {
   if (!o.isMesh) return;
   const key = ROOM.find(n => o.name.startsWith(n));
   if (key) {
-    o.material = new THREE.MeshBasicMaterial({ map: T[key] });
+    if (roomSpec[key] && !TS[key]) o.geometry.computeVertexNormals();
+    o.material = shineMat(T[key], roomSpec[key]);
     if (key === "bookcase") bookcaseMesh = o;
     if (key.startsWith("lwseg")) lwseg[+key.slice(5)] = o;
     if (TS[key]) { o.geometry.computeVertexNormals(); overlay(o, sunShadow(TS[key])); }
@@ -635,7 +671,7 @@ props.scene.traverse(o => {
   const [, kind, key] = m, piece = pieces[key];
   if (kind !== "d") o.geometry.computeVertexNormals();     // normals aren't shipped; shadows and glass need them
   if (kind === "p") {
-    o.material = new THREE.MeshBasicMaterial({ map: PT[key] });
+    o.material = shineMat(PT[key], propSpec[key]);
     o.castShadow = piece.slot !== "rug"; o.userData.slot = piece.slot; overlay(o, sunShadow(PS[key]), 2);   // (a rug is too flat to)
   } else if (kind === "fx") { o.material = cupGlass; o.renderOrder = 4; }
   else { o.material = contactMat(PA[key]); o.renderOrder = 3; }
