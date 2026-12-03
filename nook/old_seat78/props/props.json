@@ -1,0 +1,197 @@
+{
+ "sun": [
+  0.8164426684379578,
+  0.1439608335494995,
+  -0.5591928958892822
+ ],
+ "variants": [
+  {
+   "key": "table_rickety",
+   "slot": "table",
+   "label": "Rickety old table",
+   "fx": false
+  },
+  {
+   "key": "table_ornate",
+   "slot": "table",
+   "label": "Carved pedestal table",
+   "fx": false
+  },
+  {
+   "key": "table_ivanna",
+   "slot": "table",
+   "label": "Ivanna side table",
+   "fx": false
+  },
+  {
+   "key": "lamp_banker",
+   "slot": "lamp",
+   "label": "Banker\u2019s lamp",
+   "fx": false
+  },
+  {
+   "key": "lamp_jar",
+   "slot": "lamp",
+   "label": "Ginger-jar lamp",
+   "fx": false
+  },
+  {
+   "key": "mug_coffee",
+   "slot": "mug",
+   "label": "Steaming coffee",
+   "fx": false
+  },
+  {
+   "key": "mug_tea",
+   "slot": "mug",
+   "label": "Glass of tea",
+   "fx": true
+  },
+  {
+   "key": "hourglass",
+   "slot": "timer",
+   "label": "Hourglass",
+   "fx": true
+  },
+  {
+   "key": "rug_persian",
+   "slot": "rug",
+   "label": "Painted Persian",
+   "fx": false
+  },
+  {
+   "key": "rug_heriz",
+   "slot": "rug",
+   "label": "Heriz",
+   "fx": false
+  },
+  {
+   "key": "rug_aubusson",
+   "slot": "rug",
+   "label": "Black Aubusson",
+   "fx": false
+  },
+  {
+   "key": "rug_medallion",
+   "slot": "rug",
+   "label": "Burgundy medallion",
+   "fx": false
+  },
+  {
+   "key": "rug_kashan",
+   "slot": "rug",
+   "label": "Kashan",
+   "fx": false
+  },
+  {
+   "key": "rug_garden",
+   "slot": "rug",
+   "label": "Crimson garden",
+   "fx": false
+  },
+  {
+   "key": "rug_trellis",
+   "slot": "rug",
+   "label": "Gilt trellis",
+   "fx": false
+  },
+  {
+   "key": "rug_agra",
+   "slot": "rug",
+   "label": "Round Agra",
+   "fx": false
+  },
+  {
+   "key": "rug_oushak",
+   "slot": "rug",
+   "label": "Round Oushak",
+   "fx": false
+  },
+  {
+   "key": "rug_kilim",
+   "slot": "rug",
+   "label": "Indigo kilim",
+   "fx": false
+  },
+  {
+   "key": "seat_bench",
+   "slot": "seat",
+   "label": "Window seat",
+   "fx": false
+  },
+  {
+   "key": "seat_armchair",
+   "slot": "seat",
+   "label": "Leather armchair",
+   "fx": false
+  },
+  {
+   "key": "ladder",
+   "slot": "ladder",
+   "label": "Library ladder",
+   "fx": false
+  },
+  {
+   "key": "bayext",
+   "slot": "bayext",
+   "label": "Another section",
+   "fx": false
+  }
+ ],
+ "room": {
+  "book_dx": -0.20399999999999996,
+  "seat_dx": -1.0,
+  "seat_d": 0.78,
+  "ledge_y": 0.34,
+  "shelves": [
+   0.865,
+   1.21,
+   1.55,
+   1.89,
+   2.23,
+   2.57,
+   2.91,
+   3.25
+  ],
+  "top": 4.05,
+  "light_z": [
+   0.8,
+   3.63
+  ],
+  "ladder": {
+   "x": 1.6543333333333332
+  },
+  "ext": {
+   "x0": 2.596,
+   "step": 0.9166666666666666,
+   "max": 4
+  },
+  "seats": {
+   "seat_bench": {
+    "stack": [
+     -0.5369999999999999,
+     1.7,
+     0.578
+    ],
+    "open": [
+     -0.47700000000000004,
+     1.44,
+     0.578
+    ]
+   },
+   "seat_armchair": {
+    "stack": [
+     -0.6102683246135712,
+     0.7045105993747711,
+     0.6010697226524353
+    ],
+    "open": [
+     -0.17833015322685242,
+     1.78331458568573,
+     0.4196305179595947
+    ],
+    "stack_r": 0.2937317192554474
+   }
+  }
+ }
+}

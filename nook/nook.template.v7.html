@@ -1,0 +1,2026 @@
+<meta charset="utf-8">
+<title>Lamplit Reading Nook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c08">
+<style>
+/* One full-bleed scene: the room is the page. Single dark look by design (dusk interior). */
+:root {
+  --night: #120c08;      /* the room's darkest shadow, shown while textures load */
+  --ember: #e9b872;      /* warm accent: active tab, chosen piece */
+  --parchment: #efe3cc;  /* text */
+  --muted: #b9a88d;      /* secondary text */
+  --glass: rgba(22, 14, 9, .78);
+  --hair: rgba(233, 184, 114, .18);
+  --tabbar: 64px;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--parchment); overflow: hidden; overscroll-behavior: none;
+  font-family: var(--font-ui); -webkit-tap-highlight-color: transparent; }
+#stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+/* soft lens vignette and a whisper of film grain, so the baked render reads like a photograph */
+.lens { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 46%, transparent 55%, rgba(10,6,3,.55) 100%); }
+.grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(4) infinite; }
+@keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} 100%{transform:translate(0,0)} }
+.veil { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--night);
+  transition: opacity 1.6s ease; pointer-events: none; }
+.veil.gone { opacity: 0; }
+.flame { width: 10px; height: 16px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff3d6, var(--ember) 55%, transparent 72%);
+  filter: blur(.4px) drop-shadow(0 0 12px var(--ember)); animation: flick 1.8s ease-in-out infinite; }
+@keyframes flick { 0%,100%{transform:scale(1) rotate(-2deg)} 50%{transform:scale(1.08,.94) rotate(2deg)} }
+.hint { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 18px + env(safe-area-inset-bottom, 0px)); text-align: center;
+  font: italic 500 15px/1.2 var(--font-display); letter-spacing: .04em; color: var(--parchment);
+  opacity: 0; transition: opacity 1.2s ease; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.hint.show { opacity: .62; }
+
+/* ---- tab bar */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center; gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); height: var(--tabbar); box-sizing: content-box;
+  background: linear-gradient(to top, rgba(14,9,6,.92), rgba(14,9,6,.74)); border-top: 1px solid var(--hair);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.tab { flex: 0 1 150px; display: grid; justify-items: center; align-content: center; gap: 3px; border: 0; border-radius: 14px;
+  background: none; color: var(--muted); font: 600 14px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; transition: color .25s, background .25s; }
+.tab svg { width: 24px; height: 24px; }
+.tab[aria-pressed="true"] { color: var(--ember); background: rgba(233,184,114,.07); }
+.tab:focus-visible, .chip:focus-visible, .card:focus-visible, .x:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+
+/* ---- customise sheet */
+.sheet { position: fixed; left: 0; right: 0; margin-inline: auto; max-width: 560px; z-index: 11;
+  bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom, 0px));
+  background: var(--glass); border: 1px solid var(--hair); border-bottom: 0; border-radius: 22px 22px 0 0;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -18px 40px rgba(0,0,0,.45);
+  padding: 10px 0 14px; transform: translateY(calc(100% + var(--tabbar) + 40px)); visibility: hidden;
+  transition: transform .42s cubic-bezier(.2,.8,.2,1), visibility 0s linear .42s; }
+.sheet.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+.sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(239,227,204,.22); margin: 0 auto 8px; }
+.sheet header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; }
+.sheet h2 { margin: 0; font: italic 500 24px/1.1 var(--font-display); letter-spacing: .01em; }
+.x { border: 0; background: none; color: var(--muted); font: 600 13px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase;
+  padding: 8px 2px; cursor: pointer; }
+.chips { display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; border-radius: 999px;
+  border: 1px solid rgba(239,227,204,.16); background: rgba(239,227,204,.04); color: var(--parchment);
+  font: 600 15px/1 var(--font-ui); cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.chip svg { width: 18px; height: 18px; opacity: .85; }
+.chip[aria-selected="true"] { border-color: var(--ember); background: rgba(233,184,114,.14); color: #f6dcae; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+.card { position: relative; display: grid; gap: 6px; padding: 8px 8px 12px; border-radius: 16px; text-align: left;
+  border: 1px solid rgba(239,227,204,.12); background: rgba(239,227,204,.035); color: var(--parchment); cursor: pointer;
+  transition: border-color .2s, background .2s, transform .15s; }
+.card:active { transform: scale(.98); }
+.card .art { aspect-ratio: 1 / 1; border-radius: 11px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 42%, #3a2a1d 0%, #1d140d 70%, #150e09 100%); }
+.card img { width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+.card .name { font: 600 17px/1.15 var(--font-ui); padding: 0 4px; }
+.card .sub { font: italic 500 14px/1.25 var(--font-display); color: var(--muted); padding: 0 4px; }
+.card[aria-checked="true"] { border-color: var(--ember); background: rgba(233,184,114,.10); }
+.card .tick { position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ember); color: #24160b; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.card .tick svg { width: 14px; height: 14px; }
+.card[aria-checked="true"] .tick { opacity: 1; transform: none; }
+@media (min-height: 760px) { .card .name { font-size: 18px; } }
+
+/* ---- shelf view: a quiet header, arrows to move along the bookcase */
+.shelfhud { position: fixed; inset: 0 0 auto 0; z-index: 11; display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 22px;
+  background: linear-gradient(to bottom, rgba(14,9,6,.78), rgba(14,9,6,0)); opacity: 0; visibility: hidden;
+  transition: opacity .35s, visibility 0s linear .35s; }
+.shelfhud.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+.back { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hair);
+  background: rgba(22,14,9,.6); color: var(--parchment); cursor: pointer; }
+.back svg { width: 20px; height: 20px; }
+.shelfhud h2 { margin: 0; font: italic 500 24px/1.05 var(--font-display); }
+.shelfhud p { margin: 2px 0 0; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nudge { position: fixed; top: 46%; z-index: 11; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--hair); background: rgba(22,14,9,.55); color: var(--parchment); cursor: pointer;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity .3s; }
+.nudge svg { width: 18px; height: 18px; }
+.nudge.on { opacity: .9; visibility: visible; }
+.nudge[disabled] { opacity: .25; cursor: default; }
+#prevBay { left: 10px; } #nextBay { right: 10px; }
+
+/* ---- a book, taken off the shelf */
+.bookcard .bk { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 4px 18px 4px; }
+.cover { width: 92px; aspect-ratio: 2 / 3; border-radius: 3px 6px 6px 3px; overflow: hidden; position: relative;
+  box-shadow: 0 10px 22px rgba(0,0,0,.5), inset 3px 0 0 rgba(0,0,0,.18); }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover .gen { position: absolute; inset: 0; display: grid; align-content: space-between; padding: 10px 8px; box-sizing: border-box;
+  font: 600 13px/1.15 var(--font-ui); text-align: center; }
+.cover .gen span { font: italic 500 11px/1.2 var(--font-display); opacity: .85; }
+.bk h3 { margin: 0; font: italic 500 23px/1.1 var(--font-display); }
+.bk .by { margin: 4px 0 8px; font: 600 15px/1.2 var(--font-ui); color: var(--muted); }
+.bk .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 600 13px/1 var(--font-ui); color: var(--muted); }
+.stars { color: var(--ember); letter-spacing: 2px; font-size: 14px; }
+.badge { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(233,184,114,.35); color: #f6dcae; font: 600 11px/1 var(--font-ui);
+  letter-spacing: .1em; text-transform: uppercase; }
+.themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.themes span { padding: 5px 9px; border-radius: 999px; background: rgba(239,227,204,.06); border: 1px solid rgba(239,227,204,.12);
+  font: italic 500 13px/1 var(--font-display); color: var(--parchment); }
+
+/* ---- shelf tools: sort and filter, adding books */
+.shelfhud .ttl { flex: 1; min-width: 0; }
+.back.add { background: var(--ember); color: #24160b; border-color: transparent; }
+.back[aria-expanded="true"] { border-color: var(--ember); color: var(--ember); }
+.back.add[aria-expanded="true"] { color: #24160b; }
+.sheet.tall { display: flex; flex-direction: column; max-height: calc(100dvh - var(--tabbar) - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+.sheet header .x[hidden] { display: none; }
+.pane { overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 6px; }
+.lbl { margin: 2px 18px 8px; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chip[aria-pressed="true"] { border-color: var(--ember); background: rgba(233,184,114,.14); color: #f6dcae; }
+.chip small { font: 600 12px/1 var(--font-ui); color: var(--muted); }
+.note { margin: 2px 18px 6px; font: italic 500 15px/1.35 var(--font-display); color: var(--muted); }
+.opts { display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; text-align: left; cursor: pointer;
+  border: 1px solid rgba(239,227,204,.12); background: rgba(239,227,204,.035); color: var(--parchment); }
+.opt[hidden] { display: none; }
+.opt svg { flex: none; width: 26px; height: 26px; color: var(--ember); }
+.opt b { display: block; font: 600 17px/1.2 var(--font-ui); }
+.opt small, .drop small, .res small { display: block; margin-top: 2px; font: italic 500 14px/1.25 var(--font-display); color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box;
+  border-radius: 12px; border: 1px solid rgba(239,227,204,.2); background: rgba(239,227,204,.06); color: var(--parchment);
+  font: 600 15px/1 var(--font-ui); letter-spacing: .03em; cursor: pointer; }
+.btn.primary { background: var(--ember); color: #24160b; border-color: transparent; }
+.btn.wide { width: 100%; margin-top: 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, .opt:focus-visible, .seg button:focus-visible, .rate button:focus-visible, .back:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.pane input, .found input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(239,227,204,.18); background: rgba(10,6,4,.5); color: var(--parchment); font: 500 16px/1.2 var(--font-ui); }
+.pane input:focus, .found input:focus { outline: 2px solid var(--ember); outline-offset: 1px; }
+.inline { display: flex; gap: 8px; margin: 10px 0 4px; } .inline input { flex: 1; min-width: 0; }
+.form { display: grid; gap: 12px; padding-top: 2px; }
+.form label { display: grid; gap: 6px; font: 600 12px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.status { min-height: 1.3em; margin: 8px 2px; font: italic 500 15px/1.35 var(--font-display); color: var(--muted); }
+.status.err { color: #f2a98c; }
+.cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #050302; }
+.cam[hidden] { display: none; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aimline { position: absolute; left: 14%; right: 14%; top: 50%; height: 2px; background: var(--ember); box-shadow: 0 0 14px var(--ember); opacity: .8; }
+.drop { display: grid; justify-items: center; gap: 6px; padding: 26px 16px; border-radius: 16px; text-align: center; cursor: pointer;
+  border: 1.5px dashed rgba(233,184,114,.45); background: rgba(233,184,114,.04); }
+.drop svg { width: 34px; height: 34px; color: var(--ember); }
+.drop b { font: 600 17px/1.2 var(--font-ui); }
+.snap img { display: block; max-height: 150px; margin: 12px auto 0; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+.found { display: grid; grid-template-columns: 64px 1fr; gap: 10px 12px; margin: 8px 0; padding: 12px; border-radius: 16px;
+  border: 1px solid rgba(233,184,114,.3); background: rgba(233,184,114,.06); }
+.found .seg, .found .btn { grid-column: 1 / -1; }
+.found .btn.wide { margin-top: 0; }
+.found input { min-height: 38px; padding: 7px 10px; margin-bottom: 6px; }
+.found .ft { font: italic 500 18px/1.1 var(--font-display); }
+.found small { font: 600 13px/1.3 var(--font-ui); color: var(--muted); } .found em { color: #f2c27a; }
+.cover.sm { width: 64px; } .cover.xs { width: 44px; border-radius: 2px 4px 4px 2px; }
+.cover.xs .gen { padding: 4px; font-size: 7px; } .cover.xs .gen span { font-size: 6px; }
+.results { display: grid; gap: 8px; padding-bottom: 6px; }
+.results[hidden], #picked[hidden] { display: none; }
+.backres { min-height: 36px; padding: 0 12px; margin: 2px 0 4px; }
+/* choosing how a found book looks: its cover, its spine's style and colour */
+.found .pick { grid-column: 1 / -1; display: grid; gap: 4px; min-width: 0; }
+.plbl { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.plbl small { font: italic 500 14px/1 var(--font-display); letter-spacing: 0; text-transform: none; }
+.strip { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 2px 8px; scrollbar-width: thin; }
+.strip button { flex: none; padding: 0; border: 2px solid transparent; border-radius: 5px; background: rgba(239,227,204,.05); cursor: pointer; }
+.strip button[aria-checked="true"] { border-color: var(--ember); box-shadow: 0 0 0 3px rgba(233,184,114,.2); }
+.strip button:focus-visible, .swatches button:focus-visible, .swatches label:focus-within { outline: 2px solid var(--ember); outline-offset: 2px; }
+.covers { min-height: 84px; }
+.covers button { width: 54px; aspect-ratio: 2 / 3; overflow: hidden; }
+.covers img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.spines button { padding: 4px; }
+.spines canvas { display: block; height: 116px; width: auto; border-radius: 2px; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 2px 6px; }
+.swatches button, .swatches label { position: relative; width: 32px; height: 32px; box-sizing: border-box; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(239,227,204,.3); box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }
+.swatches [aria-checked="true"], .swatches .own.on { outline: 2px solid var(--ember); outline-offset: 2px; }
+.swatches .sep { width: 1px; height: 24px; margin: 0 2px; background: var(--hair); }
+.swatches .own { background: conic-gradient(#c0392b, #d4a373, #3a5a40, #1f4e5f, #5e3c58, #c0392b); }
+.lookbtn { min-height: 38px; }
+.spinebtn { justify-self: start; min-height: 38px; padding: 0 14px; }
+.spinebtn svg { width: 18px; height: 18px; color: var(--ember); }
+.spinebtn[hidden], .spineshot[hidden] { display: none; }
+.spineshot { display: grid; gap: 8px; }
+.spineshot .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.spineshot .btn.wide { margin-top: 0; }
+.crop canvas { display: block; max-width: 100%; margin: 0 auto; border-radius: 6px; touch-action: none; cursor: crosshair; }
+.bookcard .pick { display: grid; gap: 4px; padding-top: 4px; }
+.bookcard .pick[hidden] { display: none; }
+.bookcard.looking #bookbody { max-height: min(56dvh, 470px); overflow-y: auto; overscroll-behavior: contain; }
+.swatches input, .found .swatches input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.res { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 12px; background: rgba(239,227,204,.04); }
+.res b { display: block; font: italic 500 17px/1.15 var(--font-display); }
+.res .btn { min-height: 38px; padding: 0 14px; }
+.steps h4 { margin: 10px 0 2px; font: 600 15px/1.2 var(--font-ui); color: #f6dcae; }
+.steps p { margin: 0; font: 500 15px/1.4 var(--font-ui); color: var(--parchment); opacity: .85; }
+.seg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: rgba(239,227,204,.06); }
+.seg button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ember); color: #24160b; }
+.rate { display: flex; margin: -2px 0 6px -4px; }
+.rate button { min-width: 30px; min-height: 34px; padding: 0 2px; border: 0; background: none; color: var(--ember); font-size: 21px; line-height: 1; cursor: pointer; }
+.cardctl { padding: 12px 18px 0; }
+.cardfoot { display: flex; justify-content: center; padding: 6px 18px 0; }
+.cardfoot .x { color: #e0a08a; }
+.empty { position: fixed; left: 24px; right: 24px; top: 42%; z-index: 10; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.empty.on { opacity: 1; }
+.empty p { display: inline-block; margin: 0; padding: 12px 18px; border-radius: 14px; background: var(--glass); font: italic 500 18px/1.35 var(--font-display); }
+.toast { position: fixed; left: 16px; right: 16px; top: calc(76px + env(safe-area-inset-top, 0px)); z-index: 25; max-width: 440px; margin-inline: auto;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 14px; box-sizing: border-box;
+  background: rgba(30,20,13,.96); border: 1px solid var(--hair); box-shadow: 0 12px 30px rgba(0,0,0,.45);
+  font: 600 15px/1.3 var(--font-ui); opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .25s, transform .25s; }
+.toast.on { opacity: 1; transform: none; pointer-events: auto; }
+.toast span { flex: 1; }
+.toast button { border: 0; background: none; color: var(--ember); font: 600 13px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; padding: 8px 6px; cursor: pointer; }
+.toast button[hidden] { display: none; }
+.note.pad0 { margin: 4px 2px 8px; }
+.note a { color: var(--ember); }
+.drop.pick { width: 100%; box-sizing: border-box; color: var(--parchment); font-family: var(--font-ui); }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.alt { display: grid; gap: 10px; margin-top: 12px; }
+.alt[hidden], .alt [hidden] { display: none; }
+.pastebox { min-height: 64px; border-radius: 14px; border: 1.5px dashed rgba(233,184,114,.45); background: rgba(10,6,4,.5); outline: none; caret-color: transparent; }
+.pastebox:empty::before { content: "Long-press here and choose Paste"; display: block; padding: 20px 14px; text-align: center; font: italic 500 15px/1.3 var(--font-display); color: var(--muted); }
+.klist { display: grid; gap: 6px; }
+.krow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(239,227,204,.04); }
+.krow.have { opacity: .55; }
+.kchk { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.pane .kchk input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--ember); }
+.kchk b { display: block; font: italic 500 17px/1.15 var(--font-display); }
+.kchk small { display: block; margin-top: 2px; font: 600 13px/1.25 var(--font-ui); color: var(--muted); }
+.kst { flex: none; min-width: 76px; min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(233,184,114,.35); background: none;
+  color: #f6dcae; font: 600 12px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.kadd { position: sticky; bottom: -6px; padding: 8px 0 6px; background: linear-gradient(to top, rgba(22,14,9,.96) 70%, rgba(22,14,9,0)); }
+@media (prefers-reduced-motion: reduce) { .grain, .flame { animation: none; } .sheet, .sheet.open { transition: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+
+<canvas id="stage" aria-label="A dark walnut reading nook at dusk: a built-in bookcase on the left, two Gothic tracery windows on the right with a velvet-cushioned window seat beneath them running up to the bookcase, and a side table with a lamp and a drink. Drag to look around."></canvas>
+<div class="lens"></div>
+<div class="grain"></div>
+<p class="hint" id="hint">drag to look around · tap the bookcase for your books</p>
+
+<section class="sheet" id="sheet" aria-label="Customise the nook">
+  <div class="grip"></div>
+  <header><h2>Make it yours</h2><button class="x" id="done" type="button">Done</button></header>
+  <div class="chips" id="chips" role="tablist" aria-label="What to change"></div>
+  <div class="cards" id="cards" role="radiogroup"></div>
+</section>
+
+<header class="shelfhud" id="shelfhud">
+  <button class="back" id="back" type="button" aria-label="Back to the nook">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="ttl"><h2>Your shelves</h2><p id="shelfcount"></p></div>
+  <button class="back" id="arrangeBtn" type="button" aria-label="Sort and filter" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="back add" id="addBtn" type="button" aria-label="Add books" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+<button class="nudge" id="prevBay" type="button" aria-label="Shelves to the left">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="nudge" id="nextBay" type="button" aria-label="Shelves to the right">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+
+<section class="sheet bookcard" id="bookcard" aria-label="Book" aria-live="polite">
+  <div class="grip"></div>
+  <header><h2 style="font-size:15px;font-style:normal;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">From your shelf</h2>
+    <button class="x" id="putback" type="button">Put back</button></header>
+  <div id="bookbody"></div>
+</section>
+
+<section class="sheet" id="arrange" aria-label="Sort and filter the shelves">
+  <div class="grip"></div>
+  <header><h2>Arrange the shelves</h2><button class="x" type="button" data-close>Done</button></header>
+  <p class="lbl">Show</p><div class="chips" id="filterChips"></div>
+  <p class="lbl">Order</p><div class="chips wrap" id="orderChips"></div>
+  <p class="note">To move a book, hold it on the shelf and drag it where you want it. Moving a book keeps your own arrangement.</p>
+</section>
+
+<section class="sheet tall" id="addsheet" aria-label="Add books">
+  <div class="grip"></div>
+  <header><button class="x" id="addBack" type="button" hidden>&lsaquo; Back</button><h2 id="addTitle">Add books</h2><button class="x" type="button" data-close>Done</button></header>
+  <div class="pane" id="addBody"></div>
+</section>
+
+<div class="empty" id="empty"><p></p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden>Undo</button></div>
+
+<nav class="tabbar" id="tabbar" aria-label="Nook">
+  <button class="tab" id="tab-room" type="button" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M12 3.2V21M5 13h14"/><path d="M3 21h18"/></svg>
+    Nook</button>
+  <button class="tab" id="tab-shelf" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 4h3v16H4zM8.5 6h3v14h-3z"/><path d="M13.6 6.6l2.9-.8 3.7 13.4-2.9.8z"/><path d="M3 20.5h18"/></svg>
+    Shelves</button>
+  <button class="tab" id="tab-custom" type="button" aria-pressed="false" aria-controls="sheet">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5h7A3.5 3.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5a2 2 0 0 1 3.5 1.3V15h10v-2.2a2 2 0 1 1 3.5 1.3V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M6 19v1.5M18 19v1.5"/></svg>
+    Customise</button>
+</nav>
+<div class="veil" id="veil"><div class="flame"></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script id="room-glb" type="application/octet-stream">__GLB__</script>
+<script id="tex-walls" type="text/plain">__TEX_walls__</script>
+<script id="tex-bookcase" type="text/plain">__TEX_bookcase__</script>
+<script id="tex-floor" type="text/plain">__TEX_floor__</script>
+<script id="tex-ceiling" type="text/plain">__TEX_ceiling__</script>
+<script id="tex-sash" type="text/plain">__TEX_sash__</script>
+<script id="tex-sky" type="text/plain">__TEX_sky__</script>
+<script id="tex-bench" type="text/plain">__TEX_bench__</script>
+<script id="props-data" type="application/json">__PROPS__</script>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// ---- The room and every piece of furniture were modelled and lit in Blender (Cycles), their light baked into
+// textures. Blender axes (x, y, z-up) arrive here as (x, z, -y). The camera stands where a reader would.
+const CAM = new THREE.Vector3(2.9, 1.48, -3.3);
+const LOOK = new THREE.Vector3(0.0, 1.35, -1.0);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const B = (x, y, z) => new THREE.Vector3(x, z, -y);       // Blender point -> three.js
+
+const canvas = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;           // the bake already carries Blender's AgX grade
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;                // redrawn only when the furniture changes
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x120c08);
+const camera = new THREE.PerspectiveCamera(64, 1, 0.03, 40);
+camera.position.copy(CAM);
+
+// ---- assets
+const b64 = id => document.getElementById(id).textContent.trim();
+function bytes(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function loadTex(dataUrl, data = false) {
+  return new Promise((res, rej) => new THREE.TextureLoader().load(dataUrl, t => {
+    t.flipY = false; t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = aniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter; res(t);
+  }, undefined, rej));
+}
+const parseGlb = buf => new Promise((res, rej) => new GLTFLoader().parse(buf, "", res, rej));
+const P = JSON.parse(b64("props-data"));              // { manifest, files: { name: base64 } }
+const file = n => "data:image/webp;base64," + P.files[n];
+
+const ROOM = ["walls", "bookcase", "floor", "ceiling", "sash", "sky", "bench"];
+const RECEIVERS = ["walls", "bookcase", "floor"];
+const VARS = P.manifest.variants;
+const [room, props, roomTex, sunTex, propTex, propSun, propAo] = await Promise.all([
+  parseGlb(bytes(b64("room-glb")).buffer),
+  parseGlb(bytes(P.files["props.glb"]).buffer),
+  Promise.all(ROOM.map(n => loadTex("data:image/webp;base64," + b64("tex-" + n)))),
+  Promise.all(RECEIVERS.map(n => loadTex(file(n + "_sun.webp"), true))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + ".webp")))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + "_sun.webp"), true))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + "_ao.webp"), true))),
+]);
+const byName = (names, list) => Object.fromEntries(names.map((n, i) => [n, list[i]]));
+const T = byName(ROOM, roomTex), TS = byName(RECEIVERS, sunTex);
+const keys = VARS.map(v => v.key);
+const PT = byName(keys, propTex), PS = byName(keys, propSun), PA = byName(keys, propAo);
+
+// ---- the low sun. Its light is already in every texture; this light only knows where furniture blocks it,
+// and each surface is darkened in proportion to how much of its light was direct sun (baked share, 0..1).
+const sd = P.manifest.sun, SUN = new THREE.Vector3(sd[0], sd[2], -sd[1]).normalize();
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+const aim = B(0.6, 0.9, 0.5);
+sun.position.copy(aim).addScaledVector(SUN, -7); sun.target.position.copy(aim);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3, near: 3, far: 12 });
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+scene.add(sun, sun.target);
+
+const SH = THREE.ShaderLib.shadow;
+function sunShadow(share) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([SH.uniforms, { share: { value: null } }]),
+    vertexShader: SH.vertexShader.replace("void main() {", "varying vec2 vUv2;\nvoid main() {\n\tvUv2 = uv;"),
+    fragmentShader: SH.fragmentShader
+      .replace("void main() {", "uniform sampler2D share; varying vec2 vUv2;\nvoid main() {")
+      .replace(/gl_FragColor = vec4\( color, opacity \* \( 1\.0 - getShadowMask\(\) \) \);/,
+        // remove the sun's share of the light (approximately, in display space)
+        "float s = texture2D(share, vUv2).r; gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - pow(1.0 - s * 0.93, 0.45)) * (1.0 - getShadowMask()));"),
+    lights: true, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+  });
+  m.uniforms.share.value = share; return m;
+}
+function overlay(mesh, mat, order = 1) {
+  const o = new THREE.Mesh(mesh.geometry, mat); o.renderOrder = order; o.receiveShadow = true; mesh.add(o); return o;
+}
+
+// ---- room
+const glassMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vW;
+    void main(){
+      float h = clamp((vW.y-0.55)/2.2, 0., 1.);
+      // a broad diagonal sheen, like the low sun catching old glass
+      float d = vW.y*0.9 + vW.z*1.6;
+      float sheen = smoothstep(0.30, 0.0, abs(fract(d*0.35+0.12)-0.5)) * 0.10;
+      vec3 col = mix(vec3(0.55,0.6,0.85), vec3(1.0, 0.72, 0.42), 0.6);
+      gl_FragColor = vec4(col, 0.035 + sheen + (1.-h)*0.03);
+    }`,
+});
+let bookcaseMesh = null;
+room.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const key = ROOM.find(n => o.name.startsWith(n));
+  if (key) {
+    o.material = new THREE.MeshBasicMaterial({ map: T[key] });
+    if (key === "bookcase") bookcaseMesh = o;
+    if (TS[key]) { o.geometry.computeVertexNormals(); overlay(o, sunShadow(TS[key])); }
+  } else if (o.name.startsWith("glass")) { o.material = glassMat; o.renderOrder = 2; }
+});
+scene.add(room.scene);
+
+// ---- furniture: every variant is in the scene; only the chosen one per slot is shown
+const contactMat = ao => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
+  uniforms: { ao: { value: ao } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D ao; varying vec2 vUv;
+    void main(){ float r = texture2D(ao, vUv).r;
+      float edge = smoothstep(0.0, 0.14, min(min(vUv.x, 1.0-vUv.x), min(vUv.y, 1.0-vUv.y)));
+      gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - pow(r, 0.45)) * edge * 0.95); }`,
+});
+const cupGlass = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying vec3 vV;
+    void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vV;
+    void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+      vec3 c = mix(vec3(1.0, 0.84, 0.62), vec3(1.0, 0.97, 0.92), f);
+      gl_FragColor = vec4(c, 0.05 + 0.6*f); }`,
+});
+const pieces = {};                                     // key -> { slot, meshes: [...] }
+for (const v of VARS) pieces[v.key] = { ...v, meshes: [] };
+props.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const m = /^(p|fx|d)_(.+?)(\.\d+)?$/.exec(o.name); if (!m || !pieces[m[2]]) return;
+  const [, kind, key] = m, piece = pieces[key];
+  if (kind !== "d") o.geometry.computeVertexNormals();     // normals aren't shipped; shadows and glass need them
+  if (kind === "p") {
+    o.material = new THREE.MeshBasicMaterial({ map: PT[key] });
+    o.castShadow = true; o.userData.slot = piece.slot; overlay(o, sunShadow(PS[key]), 2);
+  } else if (kind === "fx") { o.material = cupGlass; o.renderOrder = 4; }
+  else { o.material = contactMat(PA[key]); o.renderOrder = 3; }
+  o.userData.s0 = o.scale.clone(); piece.meshes.push(o);
+});
+scene.add(props.scene);
+
+// steam over the coffee: a few soft ribbons that turn to face you
+const steam = new THREE.Group(); steam.position.copy(B(1.03, 0.75, 0.665 + 0.10));
+const steamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uSeed: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime; uniform float uSeed; varying vec2 vUv;
+    void main(){
+      float y = vUv.y, t = uTime*0.9 + uSeed*7.0;
+      float x = vUv.x - 0.5 + sin(y*5.5 - t*1.3 + uSeed*3.0)*0.16*y + sin(y*11.0 - t*2.1)*0.04*y;
+      float w = 0.07 + 0.22*y;
+      float a = smoothstep(1.0, 0.0, abs(x)/w) * smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.35, y);
+      a *= 0.55 + 0.45*sin(y*16.0 - t*2.6 + sin(vUv.x*8.0 + t));
+      gl_FragColor = vec4(vec3(1.0, 0.94, 0.86), a * 0.16);
+    }`,
+});
+for (let i = 0; i < 3; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.2).translate(0, 0.1, 0), steamMat.clone());
+  m.material.uniforms.uSeed.value = i * 0.37; m.position.x = (i - 1) * 0.008; m.renderOrder = 5; steam.add(m);
+}
+scene.add(steam);
+
+// ---- choices
+const SLOTS = [
+  { id: "table", label: "Side table", focus: B(0.92, 0.64, 0.45), zoom: 1.05,
+    icon: '<path d="M4 7h16"/><path d="M6 7l-1 13M18 7l1 13"/><path d="M5.6 14h12.8"/>' },
+  { id: "lamp", label: "Lamp", focus: B(0.84, 0.58, 0.95), zoom: 1.25,
+    icon: '<path d="M8 4h8l3 7H5z"/><path d="M12 11v7"/><path d="M8 20h8"/>' },
+  { id: "mug", label: "Cup", focus: B(1.03, 0.75, 0.72), zoom: 1.6,
+    icon: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>' },
+];
+const SUBS = {
+  table_rickety: "Weathered oak, one leg propped on a fold of paper", table_ornate: "Mahogany pedestal with a gilt piecrust edge",
+  lamp_banker: "Brass with an emerald glass shade", lamp_jar: "Oxblood glaze under pleated linen",
+  mug_coffee: "Speckled stoneware, still steaming", mug_tea: "Amber brew, the tag over the rim",
+};
+const DEFAULTS = { table: "table_rickety", lamp: "lamp_banker", mug: "mug_coffee" };
+const STORE = "shelflife.nook.decor.v1";
+let chosen = { ...DEFAULTS };
+try { Object.assign(chosen, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch (e) {}
+for (const s of SLOTS) if (!pieces[chosen[s.id]] || pieces[chosen[s.id]].slot !== s.id) chosen[s.id] = DEFAULTS[s.id];
+
+const pops = [];                                       // pieces scaling in after a swap
+function show(slot, key, animate) {
+  for (const p of Object.values(pieces)) if (p.slot === slot) for (const m of p.meshes) m.visible = p.key === key;
+  if (slot === "mug") steam.visible = key === "mug_coffee";
+  if (animate && !reduced) pops.push({ key, t0: performance.now() });
+  renderer.shadowMap.needsUpdate = true;
+}
+for (const s of SLOTS) show(s.id, chosen[s.id], false);
+function choose(slot, key) {
+  if (chosen[slot] === key) return;
+  chosen[slot] = key; show(slot, key, true);
+  try { localStorage.setItem(STORE, JSON.stringify(chosen)); } catch (e) {}
+  renderCards();
+}
+
+// ---- customise sheet
+const $ = id => document.getElementById(id);
+const sheet = $("sheet"), chips = $("chips"), cards = $("cards"), bookcard = $("bookcard");
+const tabs = { room: $("tab-room"), shelf: $("tab-shelf"), custom: $("tab-custom") };
+let activeSlot = "table";
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+chips.innerHTML = SLOTS.map(s => `<button class="chip" role="tab" type="button" data-slot="${s.id}" aria-selected="false">${svg(s.icon)}${s.label}</button>`).join("");
+chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) selectSlot(b.dataset.slot); });
+function renderCards() {
+  cards.innerHTML = VARS.filter(v => v.slot === activeSlot).map(v => `
+    <button class="card" role="radio" type="button" data-key="${v.key}" aria-checked="${chosen[v.slot] === v.key}">
+      <span class="art"><img alt="" src="${file(v.key + "_thumb.webp")}"></span>
+      <span class="name">${v.label}</span><span class="sub">${SUBS[v.key] || ""}</span>
+      <span class="tick">${svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>')}</span>
+    </button>`).join("");
+}
+cards.addEventListener("click", e => { const b = e.target.closest(".card"); if (b) choose(activeSlot, b.dataset.key); });
+function selectSlot(id) {
+  activeSlot = id;
+  for (const c of chips.children) c.setAttribute("aria-selected", c.dataset.slot === id);
+  renderCards(); if (mode === "custom") aimSlot(id);
+}
+
+// ---- the reader's library. It lives in The Shelf app's own storage (same key, fields and cloth colours), so a
+// book added, moved or rated here is the same book there. Until there is a library, the app's sample books.
+const LIB_KEY = "shelflife.v1", NOOK_KEY = "shelflife.nook.shelves.v1";
+const CLOTH = ["#7b2d26","#1f4e5f","#3a5a40","#b08d57","#2b2d42","#8d5524","#5e3c58","#c9ada7","#264653","#a44a3f","#e0c097","#44633f","#6b705c","#3d405b","#9a8c98","#d4a373"];
+const SAMPLE_BOOKS = [
+ ["The Hobbit","J.R.R. Tolkien","9780547928227",300,1937,5,"read",["Fantasy","Adventure","Quests"]],
+ ["Pride and Prejudice","Jane Austen","9780141439518",480,1813,4,"read",["Classics","Romance","Class and society"]],
+ ["Nineteen Eighty-Four","George Orwell","9780451524935",328,1949,5,"read",["Dystopia","Surveillance","Totalitarianism"]],
+ ["To Kill a Mockingbird","Harper Lee","9780061120084",336,1960,5,"read",["Justice","Race","Coming of age"]],
+ ["The Great Gatsby","F. Scott Fitzgerald","9780743273565",180,1925,3,"read",["Jazz Age","Wealth","The American dream"]],
+ ["Dune","Frank Herbert","9780441172719",896,1965,0,"currently-reading",["Science fiction","Ecology","Power"]],
+ ["The Handmaid's Tale","Margaret Atwood","9780385490818",311,1985,4,"read",["Dystopia","Feminism","Control"]],
+ ["Beloved","Toni Morrison","9781400033416",324,1987,0,"to-read",["Memory","Slavery","Motherhood"]],
+ ["The Road","Cormac McCarthy","9780307387899",287,2006,4,"read",["Post-apocalyptic","Fathers and sons","Survival"]],
+ ["Circe","Madeline Miller","9780316556347",393,2018,5,"read",["Greek mythology","Witchcraft","Exile"]],
+ ["Born a Crime","Trevor Noah","9780399588174",304,2016,5,"read",["Memoir","South Africa","Apartheid"]],
+ ["Disgrace","J.M. Coetzee","9780140296402",220,1999,0,"to-read",["South Africa","Shame","Post-apartheid"]],
+ ["Life of Pi","Yann Martel","9780156027328",326,2001,3,"read",["Survival","Faith","Storytelling"]],
+ ["The Book Thief","Markus Zusak","9780375842207",552,2005,4,"read",["World War II","Death","The power of words"]]
+];
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const colorOf = b => b.color || CLOTH[hash(b.title + b.author) % CLOTH.length];
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, bl = n & 255; return (0.299*r + 0.587*g + 0.114*bl) > 150 ? "#1c1a17" : "#f3ead8"; }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clamp = THREE.MathUtils.clamp;
+function today() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`; }
+const cleanIsbn = s => String(s || "").replace(/[^0-9Xx]/g, "").toUpperCase();
+const newId = b => "n" + (hash(b.title + "|" + (b.author || "") + "|" + Date.now() + Math.random()) >>> 0).toString(36);
+
+let libDoc = null, library = [];
+try { const d = JSON.parse(localStorage.getItem(LIB_KEY)); if (d && Array.isArray(d.books)) { libDoc = d; library = d.books.filter(b => b && b.title); } } catch (e) {}
+if (!libDoc) library = SAMPLE_BOOKS.map(([title, author, isbn, pages, year, myRating, shelf, themes], i) =>
+  ({ id: "s" + i, title, author, isbn, pages, year, myRating, avgRating: 0, shelf, themes, notes: "", dateAdded: "", dateRead: "",
+     cover: "", color: "", sample: true, themesTried: true }));
+for (const b of library) if (!b.id) b.id = newId(b);
+function saveLib() {
+  libDoc = { ...(libDoc || {}), books: library };       // everything else the app keeps is left as it was
+  try { localStorage.setItem(LIB_KEY, JSON.stringify(libDoc)); } catch (e) { toast("Couldn't save: this browser's storage is full or blocked."); }
+}
+// how the nook arranges them: an order, a filter, and (for "My arrangement") which book stands on which shelf
+let prefs = { order: "mine", filter: "", rows: null };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(NOOK_KEY) || "{}")); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(NOOK_KEY, JSON.stringify(prefs)); } catch (e) {} };
+
+const STATUS = [["read", "Read"], ["currently-reading", "Reading"], ["to-read", "TBR"], ["dnf", "DNF"]];
+const STATUS_LONG = { "read": "Read", "currently-reading": "Reading now", "to-read": "Want to read", "dnf": "Did not finish" };
+const FILTERS = [["", "All"], ...STATUS];
+const ORDERS = [["mine", "My arrangement"], ["status", "Read · Reading · TBR · DNF"], ["author", "Author"], ["title", "Title"],
+  ["rating", "My rating"], ["added", "Date added"], ["read", "Date read"]];
+
+// ---- shelf geometry, from the Blender model (metres, Blender axes). Standing in front of the bookcase, +x is to
+// your left: section 2 is the left one. Books stand left to right as you look at them.
+const BAY_W = (2.8 - 4*0.05)/3, BAYS = [0, 1, 2].map(i => { const x0 = i*(0.05 + BAY_W) + 0.05; return { x0, x1: x0 + BAY_W }; });
+const bayMid = i => (BAYS[i].x0 + BAYS[i].x1) / 2;
+const CLEAR = { 1.21: 0.30, 1.55: 0.30, 1.89: 0.30, 2.23: 0.2 };
+// the shelves in the order books flow through them: section by section from the window end (the section you
+// see from the room view), each section's three lower shelves top-down, then the high top shelves
+const ROWDEF = [];
+for (const bay of [0, 1, 2]) for (const z of [1.89, 1.55, 1.21]) ROWDEF.push({ bay, z });
+for (const bay of [0, 1, 2]) ROWDEF.push({ bay, z: 2.23 });
+const NROW = ROWDEF.length, rowAt = (bay, z) => ROWDEF.findIndex(r => r.bay === bay && r.z === z);
+const ROW_ROOM = BAY_W - 0.04;
+function dims(b) {
+  const pages = Math.max(60, +b.pages || 300), hh = hash(b.title + (b.author || ""));
+  return { t: clamp(0.012 + pages*0.00006, 0.013, 0.062), h0: 0.183 + (hh % 1000)/1000*0.05 + (pages > 600 ? 0.016 : 0),
+    gap: 0.0015 + (hash(b.id + "g") % 100)/100*0.002, dy: (hash(b.id + "y") % 100)/100*0.012 };
+}
+const span = b => { const d = dims(b); return d.t + d.gap; };
+const rowWidth = ids => ids.reduce((w, id) => w + span(byId.get(id)), 0);
+let byId = new Map();
+
+// ---- ordering
+const surname = a => { const p = String(a || "").trim().split(/\s+/); return (p[p.length - 1] + " " + a).toLowerCase(); };
+const bare = t => String(t).toLowerCase().replace(/^(the|a|an)\s+/, "");
+const rank = b => { const i = STATUS.findIndex(s => s[0] === b.shelf); return i < 0 ? 9 : i; };
+const byAuthor = (a, b) => surname(a.author).localeCompare(surname(b.author)) || bare(a.title).localeCompare(bare(b.title));
+const newest = k => (a, b) => (!a[k]) - (!b[k]) || String(b[k] || "").localeCompare(String(a[k] || "")) || byAuthor(a, b);
+const CMP = {
+  status: (a, b) => rank(a) - rank(b) || byAuthor(a, b), author: byAuthor,
+  title: (a, b) => bare(a.title).localeCompare(bare(b.title)),
+  rating: (a, b) => (+b.myRating || 0) - (+a.myRating || 0) || byAuthor(a, b),
+  added: newest("dateAdded"), read: newest("dateRead"),
+};
+const shown = b => !prefs.filter || b.shelf === prefs.filter;
+const perRow = n => Math.max(6, Math.ceil(n / 9));     // a small library is spread out rather than packed onto one shelf
+
+// rows of entries {b, gap, label}. Sorted orders flow; status groups each get a little gap and a brass label.
+function flow(list, order) {
+  const per = perRow(list.length), rows = ROWDEF.map(() => []), used = ROWDEF.map(() => 0);
+  let r = 0, prev;
+  for (const b of list) {
+    const group = order === "status" ? b.shelf : null, fresh = order === "status" && group !== prev;
+    let gap = 0;
+    if (fresh && rows[r].length) { if (rows[r].length >= per/2) r++; else gap = 0.035; }
+    while (r < NROW && (rows[r].length >= (r < 9 ? per : 1e9) || used[r] + gap + span(b) > ROW_ROOM)) { r++; gap = 0; }
+    if (r >= NROW) break;
+    rows[r].push({ b, gap, label: fresh ? (STATUS.find(s => s[0] === group) || [0, "Other"])[1] : null });
+    used[r] += gap + span(b); prev = group;
+  }
+  return rows;
+}
+// "My arrangement": the saved rows, tidied (removed books dropped, new ones continuing the flow, overfull shelves
+// spilling onto the next). Ids, unfiltered.
+function mineRows() {
+  const seen = new Set(), saved = Array.isArray(prefs.rows) ? prefs.rows : [];
+  const ids = ROWDEF.map((_, i) => (Array.isArray(saved[i]) ? saved[i] : []).filter(id => byId.has(id) && !seen.has(id) && seen.add(id)));
+  const missing = library.filter(b => !seen.has(b.id)), per = perRow(library.length);
+  let r = 0; for (let i = 0; i < NROW; i++) if (ids[i].length) r = i;
+  for (const b of missing) {
+    while (r < NROW - 1 && (ids[r].length >= (r < 9 ? per : 1e9) || rowWidth(ids[r]) + span(b) > ROW_ROOM)) r++;
+    ids[r].push(b.id);
+  }
+  for (let i = 0; i < NROW; i++) while (ids[i].length > 1 && rowWidth(ids[i]) > ROW_ROOM) { const x = ids[i].pop(); if (i < NROW - 1) ids[i + 1].unshift(x); }
+  return ids;
+}
+// the arrangement as it stands, every book included, as rows of ids: what a move starts from
+function fullRows() {
+  if (prefs.order === "mine") return mineRows();
+  return flow([...library].sort(CMP[prefs.order]), prefs.order).map(r => r.map(e => e.b.id));
+}
+function layoutRows() {
+  if (prefs.order === "mine") return mineRows().map(r => r.map(id => byId.get(id)).filter(shown).map(b => ({ b, gap: 0, label: null })));
+  return flow(library.filter(shown).sort(CMP[prefs.order]), prefs.order);
+}
+
+// ---- building the shelves: positions, spines drawn into canvas atlases, one merged mesh per atlas
+let shelved = [], bookMeshes = [], plates = null;
+const shelfLight = await loadTex(file("shelf_light.webp"), true); shelfLight.flipY = true; shelfLight.needsUpdate = true;
+const PAGE = new THREE.Color("#e6d8b8");
+await Promise.race([document.fonts.load('600 40px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+const AW = 2048, AH = 2048, CELL_H = 512, COVER_H = 256, SPINE_STYLES = [0, 1, 2];
+// pictures painted onto the shelf books (cover art, spine photos), each loaded once. Only pictures that may be read
+// back (data URLs, or servers that allow it) can go into a WebGL texture, so others fail here and the book keeps its cloth.
+const pics = new Map();
+function pic(url, onReady) {
+  if (!url) return null;
+  let p = pics.get(url);
+  if (!p) {
+    p = { img: new Image(), ok: false, failed: false, waiting: [] }; pics.set(url, p);
+    if (!url.startsWith("data:")) p.img.crossOrigin = "anonymous";
+    p.img.onload = () => { p.ok = p.img.naturalWidth > 20; p.failed = !p.ok; const w = p.waiting; p.waiting = []; if (p.ok) w.forEach(f => f()); };
+    p.img.onerror = () => { p.failed = true; p.waiting = []; };
+    p.img.src = url;
+  }
+  if (p.ok) return p.img;
+  if (onReady && !p.failed) p.waiting.push(onReady);
+  return null;
+}
+const picReady = url => new Promise(r => { if (!url || pic(url, () => r()) || pics.get(url).failed) r(); setTimeout(r, 4000); });
+const coverSrc = b => b.cover || (b.isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(b.isbn)}-M.jpg?default=false` : "");
+const PHOTO = 3;                                         // spine style: the reader's own photo of the spine
+function drawSpine(g, x, y, w, h, b) {
+  const col = colorOf(b), ink = b.ink || inkOn(col), hh = hash(b.title + "spine"), gilt = "#d6b26a";
+  const photo = b.spineStyle === PHOTO && pic(b.spineImg);
+  if (photo) {                                           // a photographed spine, with the same soft rounding at its edges
+    g.drawImage(photo, x, y, w, h);
+    const gr = g.createLinearGradient(x, 0, x + w, 0);
+    gr.addColorStop(0, "rgba(0,0,0,.22)"); gr.addColorStop(.3, "rgba(0,0,0,0)"); gr.addColorStop(.75, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.25)");
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+    return;
+  }
+  g.fillStyle = col; g.fillRect(x, y, w, h);
+  for (let i = 0; i < w*h/60; i++) { g.fillStyle = (i & 1) ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.06)"; g.fillRect(x + Math.random()*w, y + Math.random()*h, 1.5, 1.5); }
+  const gr = g.createLinearGradient(x, 0, x + w, 0);
+  gr.addColorStop(0, "rgba(0,0,0,.32)"); gr.addColorStop(.25, "rgba(255,255,255,.05)"); gr.addColorStop(.6, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.35)");
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const style = SPINE_STYLES.includes(b.spineStyle) ? b.spineStyle : hh % 3, dark = ink !== "#1c1a17";   // 0 gilt bands, 1 title label, 2 plain
+  const accent = style === 2 ? ink : (dark ? gilt : "#3a2a1a");
+  if (style !== 2) { g.fillStyle = accent; for (const yy of [0.07, 0.085, 0.915, 0.93]) g.fillRect(x + 2, y + h*yy, w - 4, Math.max(2, h*0.006)); }
+  if (style === 1 && w > 34) {                           // a dark title label with a gilt edge
+    const panel = [x + w*0.14, y + h*0.16, w*0.72, h*0.5];
+    g.fillStyle = "rgba(20,12,8,.82)"; g.fillRect(...panel); g.strokeStyle = gilt; g.lineWidth = 2; g.strokeRect(...panel);
+  }
+  g.save(); g.translate(x + w/2, y + h*(style === 1 ? 0.18 : 0.13)); g.rotate(Math.PI/2);
+  const title = b.title.replace(/\s*\(.*?\)\s*$/, ""), avail = h*(style === 1 ? 0.46 : 0.58);
+  let fs = Math.min(w*0.56, 44); g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+  while (g.measureText(title).width > avail && fs > Math.min(w*0.42, 30)) { fs -= 1; g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`; }
+  let tt = title;                                      // too long: shorten to whole characters and end with an ellipsis
+  if (g.measureText(tt).width > avail) { let n = title.length; while (n > 3 && g.measureText(title.slice(0, n).trimEnd() + "…").width > avail) n--;
+    tt = title.slice(0, n).trimEnd() + "…"; }
+  g.fillStyle = style === 1 ? gilt : ink; g.textBaseline = "middle"; g.fillText(tt, 0, 1);
+  g.restore();
+  const last = (b.author || "").split(/\s+/).pop() || "";
+  if (last && w > 22) {
+    g.save(); g.translate(x + w/2, y + h*0.86); g.rotate(Math.PI/2);
+    const fa = Math.min(w*0.36, 22); g.font = `600 ${fa}px "Cormorant Garamond", Georgia, serif`;
+    g.fillStyle = style === 1 ? gilt : ink; g.globalAlpha = .82; g.textAlign = "right"; g.textBaseline = "middle";
+    g.fillText(last.toUpperCase(), 0, 0); g.restore();
+  }
+}
+// the front cover is the side to the left of the spine (u = 0), seen with its binding edge on the left like a book in the hand:
+// its picture runs from the spine (front) to the fore-edge (back). Face 3 of the book's six: back-bottom, back-top, front-top, front-bottom.
+function coverUv(s) {
+  if (!s.ccell || !s.mesh) return;
+  const a = s.mesh.geometry.attributes.uv, [u0, v0, u1, v1] = s.ccell, base = (s.vi + 3*4)*2;
+  a.array.set([2 + u1, v0, 2 + u1, v1, 2 + u0, v1, 2 + u0, v0], base); a.needsUpdate = true;
+}
+function bookMat(tex, coverTex) {
+  return new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { atlas: { value: tex }, covers: { value: coverTex }, light: { value: shelfLight } },
+    vertexShader: `attribute vec3 bcol; attribute float shade; varying vec2 vUv; varying vec3 vCol; varying float vShade; varying vec3 vW;
+      void main(){ vUv = uv; vCol = bcol; vShade = shade; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D atlas; uniform sampler2D covers; uniform sampler2D light; varying vec2 vUv; varying vec3 vCol; varying float vShade; varying vec3 vW;
+      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }
+      void main(){
+        // u from 2 up: the front cover's picture; 0..1: the spine; below 0: plain cloth or pages
+        vec3 base = vUv.x >= 2.0 ? texture2D(covers, vUv - vec2(2.0, 0.0)).rgb : vUv.x >= 0.0 ? texture2D(atlas, vUv).rgb : vCol;
+        // the light a grey card received at this spot on the shelves, in the baked room (card albedo 0.4)
+        vec3 L = lin(texture2D(light, clamp(vec2(vW.x/2.8, (vW.y - 0.80)/1.70), 0.002, 0.998)).rgb) / 0.4;
+        vec3 c = lin(base) * L * vShade * 0.72;
+        c = mix(c, 0.6 + 0.4*(1.0 - exp(-(c - 0.6)/0.4)), step(0.6, c));      // a soft shoulder, like the bake's
+        gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 1.0);
+      }`,
+  });
+}
+// a book's corner (u across the spine 0..1, front?, w up 0..1), leaning about its pivot corner
+function corner(s, u, front, w) {
+  const dx = (u - s.piv)*s.t, dz = w*s.h, c = Math.cos(s.phi), sn = Math.sin(s.phi);
+  return B(s.px + dx*c - dz*sn, front ? s.y : s.y - s.d, s.z + dx*sn + dz*c);
+}
+function disposeShelves() {
+  for (const m of bookMeshes) { scene.remove(m); m.geometry.dispose(); m.material.uniforms.atlas.value.dispose(); m.material.uniforms.covers.value.dispose();
+    m.material.dispose(); m.userData.gone = true; }
+  bookMeshes = [];
+  if (plates) { scene.remove(plates); plates.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); plates = null; }
+}
+function buildShelves() {
+  disposeShelves();
+  byId = new Map(library.map(b => [b.id, b]));
+  const rows = layoutRows();
+  shelved = [];
+  rows.forEach((row, ri) => {
+    const { bay, z } = ROWDEF[ri], X0 = BAYS[bay].x0, X1 = BAYS[bay].x1, here = [];
+    let v = 0.018;                                       // distance in from the left end of the shelf
+    for (const e of row) {
+      const d = dims(e.b), h = Math.min(d.h0, CLEAR[z] - 0.022);
+      v += e.gap;
+      const s = { b: e.b, t: d.t, h, d: Math.min(h*0.68, 0.23), y: 0.303 - d.dy, z, bay, row: ri, label: e.label, piv: 0, phi: 0 };
+      s.x = X1 - v - d.t; s.px = s.x; v += d.t + d.gap;
+      here.push(s);
+    }
+    // the last book, with room to spare, leans left against its neighbour (resting on its near corner)
+    const n = here.length;
+    if (n >= 3) {
+      const last = here[n - 1], prev = here[n - 2], th = THREE.MathUtils.degToRad(11 + (hash(last.b.id + "l") % 100)/100*7);
+      if (prev.x - (X0 + 0.02) > last.h*Math.sin(th) + last.t + 0.01) { last.piv = 1; last.phi = -th; last.px = prev.x - 0.002 - last.h*Math.sin(th); }
+    }
+    for (const s of here) { s.c = corner(s, 0.5, true, 0.5); s.cx = s.c.x; }
+    shelved.push(...here);
+  });
+
+  // spines, one atlas cell per book sized to its proportions
+  // beside each spine atlas, a cover atlas: each book's front-cover picture, painted in as it arrives
+  const atlases = []; let at = null;
+  const newAtlas = () => { const c = document.createElement("canvas"), k = document.createElement("canvas"); c.width = AW; c.height = AH; k.width = AW; k.height = AH;
+    at = { c, g: c.getContext("2d"), x: 0, y: 0, k, kg: k.getContext("2d"), kx: 0, ky: 0, books: [] }; atlases.push(at); };
+  if (shelved.length) newAtlas();
+  for (const s of shelved) {
+    const w = clamp(Math.round(CELL_H*s.t/s.h), 22, 220), cw = clamp(Math.round(COVER_H*s.d/s.h), 60, 240);
+    if (at.x + w > AW) { at.x = 0; at.y += CELL_H; }
+    if (at.kx + cw > AW) { at.kx = 0; at.ky += COVER_H; }
+    if (at.y + CELL_H > AH || at.ky + COVER_H > AH) newAtlas();
+    drawSpine(at.g, at.x, at.y, w, CELL_H, s.b);
+    s.cell = [at.x/AW, 1 - (at.y + CELL_H)/AH, (at.x + w)/AW, 1 - at.y/AH];
+    s.ccell = null;
+    const src = coverSrc(s.b);
+    if (src) {
+      const a = at, cx = at.kx, cy = at.ky;
+      const paint = img => { a.kg.drawImage(img, cx, cy, cw, COVER_H); s.ccell = [cx/AW, 1 - (cy + COVER_H)/AH, (cx + cw)/AW, 1 - cy/AH]; };
+      const img = pic(src, () => {                       // arrived after the shelves were built: paint it in and point the face at it
+        if (!a.mesh || a.mesh.userData.gone) return;
+        paint(pics.get(src).img); a.ktex.needsUpdate = true; coverUv(s); });
+      if (img) paint(img);
+      at.kx += cw + 2;
+    }
+    at.books.push(s); at.x += w + 2;
+  }
+  for (const a of atlases) {
+    const tex = new THREE.CanvasTexture(a.c); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = aniso;
+    a.ktex = new THREE.CanvasTexture(a.k); a.ktex.colorSpace = THREE.NoColorSpace; a.ktex.anisotropy = aniso;
+    const n = a.books.length, pos = new Float32Array(n*72), uv = new Float32Array(n*48), col = new Float32Array(n*72), sh = new Float32Array(n*24), idx = [];
+    a.books.forEach((s, i) => {
+      const c = new THREE.Color(colorOf(s.b)), cs = [c.r, c.g, c.b];
+      const faces = [   // [corner list (u, front?, w)], shade, uses atlas?, colour
+        [[[1,1,0],[0,1,0],[0,1,1],[1,1,1]], 1.0, true, cs],                     // spine
+        [[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], 0.9, false, [PAGE.r, PAGE.g, PAGE.b]],  // top: page block
+        [[[0,0,0],[0,1,0],[1,1,0],[1,0,0]], 0.12, false, cs],                   // underside, in shadow
+        [[[0,0,0],[0,0,1],[0,1,1],[0,1,0]], 0.62, false, cs],                   // covers
+        [[[1,1,0],[1,1,1],[1,0,1],[1,0,0]], 0.62, false, cs],
+        [[[1,0,0],[1,0,1],[0,0,1],[0,0,0]], 0.4, false, cs],
+      ];
+      faces.forEach(([c4, shade, atlasFace, fc], f) => {
+        const base = (i*6 + f)*4;
+        c4.forEach(([u, v, w], k) => {
+          const p = corner(s, u, v, w); pos.set([p.x, p.y, p.z], (base + k)*3);
+          if (atlasFace) uv.set([k === 0 || k === 3 ? s.cell[0] : s.cell[2], k < 2 ? s.cell[1] : s.cell[3]], (base + k)*2);
+          else uv.set([-1, -1], (base + k)*2);
+          col.set(fc, (base + k)*3); sh[base + k] = shade;
+        });
+        idx.push(base, base+1, base+2, base, base+2, base+3);
+      });
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute("bcol", new THREE.BufferAttribute(col, 3)); geo.setAttribute("shade", new THREE.BufferAttribute(sh, 1));
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, bookMat(tex, a.ktex)); mesh.castShadow = true; mesh.userData.books = a.books; a.mesh = mesh;
+    a.books.forEach((s, i) => { s.mesh = mesh; s.vi = i*24; s.rest = pos.slice(i*72, i*72 + 72); s.out = 0; s.tOut = 0; coverUv(s); });
+    scene.add(mesh); bookMeshes.push(mesh);
+  }
+
+  // brass labels on the shelf lips where each reading status begins
+  const labelled = shelved.filter(s => s.label);
+  if (labelled.length) {
+    plates = new THREE.Group();
+    for (const s of labelled) {
+      // stops short of the next label along the same shelf
+      const next = labelled.find(o => o.row === s.row && o.x < s.x), hi = s.x + s.t + 0.004;
+      const lo = Math.max(hi - 0.11, BAYS[s.bay].x0 + 0.005, next ? next.x + next.t + 0.008 : -1);
+      if (hi - lo < 0.04) continue;
+      const c = document.createElement("canvas"); const W = Math.round((hi - lo)/0.11*352); c.width = W; c.height = 100; const g = c.getContext("2d");
+      const gr = g.createLinearGradient(0, 0, 0, 100); gr.addColorStop(0, "#c9a35c"); gr.addColorStop(.5, "#9a7536"); gr.addColorStop(1, "#6e5022");
+      g.fillStyle = gr; g.fillRect(0, 0, W, 100); g.strokeStyle = "rgba(40,25,8,.7)"; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, 90);
+      g.font = `600 ${Math.min(52, W/(s.label.length*0.72+1))}px "Cormorant Garamond", Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = "rgba(255,235,190,.35)"; g.fillText(s.label.toUpperCase(), W/2 + 1, 54); g.fillStyle = "#2a1a08"; g.fillText(s.label.toUpperCase(), W/2, 52);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(hi - lo, 0.032), new THREE.MeshBasicMaterial({ map: tex, color: 0xd2c0a0 }));
+      m.position.copy(B((hi + lo)/2, 0.3335, s.z - 0.0225)); m.rotation.y = Math.PI;   // faces the room (+y in Blender)
+      plates.add(m);
+    }
+    scene.add(plates);
+  }
+  renderer.shadowMap.needsUpdate = true;
+  updateCount();
+}
+
+// ---- toasts (with an optional Undo)
+let toastT;
+function toast(msg, undo) {
+  const el = $("toast"), u = el.querySelector("button");
+  el.querySelector("span").textContent = msg; u.hidden = !undo;
+  u.onclick = () => { el.classList.remove("on"); undo(); };
+  el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), undo ? 6500 : 3400);
+}
+
+// ---- modes: the room, the shelves (standing in front of one section of the bookcase), customising
+let mode = "room", bay = 0, openBook = null, panel = null, lift = null;
+const hud = $("shelfhud"), prevBay = $("prevBay"), nextBay = $("nextBay"), arrange = $("arrange"), addsheet = $("addsheet");
+function syncNudges() {
+  const on = mode === "shelf" && !openBook && !panel && !lift;
+  prevBay.classList.toggle("on", on); nextBay.classList.toggle("on", on);
+  prevBay.disabled = bay >= 2; nextBay.disabled = bay <= 0;
+  $("empty").classList.toggle("on", mode === "shelf" && !shelved.length && !panel);
+}
+function updateCount() {
+  const N = library.length, vis = library.filter(shown).length, words = n => n === 1 ? "1 book" : `${n} books`;
+  let t = prefs.filter ? `${vis} of ${N} · ${STATUS_LONG[prefs.filter]}` : words(N);
+  if (shelved.length < vis) t = `${shelved.length} of ${words(vis)} on the shelves`;
+  else if (shelved.length > 1) t += " · hold one to move it";
+  $("shelfcount").textContent = t;
+  $("empty").querySelector("p").textContent = !N ? "Your shelves are empty. Tap + to add your first book."
+    : `Nothing marked ${STATUS_LONG[prefs.filter] || ""} yet.`;
+  syncNudges();
+}
+function setMode(m) {
+  if (m !== "shelf") { closeBook(true); setPanel(null); dropLift(true); }
+  mode = m;
+  sheet.classList.toggle("open", m === "custom");
+  hud.classList.toggle("on", m === "shelf");
+  for (const [k, el] of Object.entries(tabs)) el.setAttribute("aria-pressed", k === m);
+  hideHint();
+  if (m === "custom") { roomView(); aimSlot(activeSlot); }
+  else if (m === "shelf") shelfView(bay);
+  else { roomView(); tYaw = 0; tPitch = 0; tZoom = 1; }
+  syncNudges();
+}
+function setPanel(p) {
+  if (panel === p) return;
+  if (panel === "add") stopScan();
+  panel = p;
+  arrange.classList.toggle("open", p === "arrange"); addsheet.classList.toggle("open", p === "add");
+  $("arrangeBtn").setAttribute("aria-expanded", p === "arrange"); $("addBtn").setAttribute("aria-expanded", p === "add");
+  if (p) closeBook(true);
+  if (p === "arrange") renderArrange();
+  if (p === "add") showAdd("menu");
+  if (mode === "shelf" && !openBook) shelfView(bay);
+  syncNudges();
+}
+tabs.room.addEventListener("click", () => setMode("room"));
+tabs.shelf.addEventListener("click", () => setMode(mode === "shelf" ? "room" : "shelf"));
+tabs.custom.addEventListener("click", () => setMode(mode === "custom" ? "room" : "custom"));
+$("done").addEventListener("click", () => setMode("room"));
+$("back").addEventListener("click", () => setMode("room"));
+$("arrangeBtn").addEventListener("click", () => setPanel(panel === "arrange" ? null : "arrange"));
+$("addBtn").addEventListener("click", () => setPanel(panel === "add" ? null : "add"));
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => setPanel(null)));
+prevBay.addEventListener("click", () => goBay(bay + 1));
+nextBay.addEventListener("click", () => goBay(bay - 1));
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input, textarea, select")) return;
+  if (e.key === "Escape") { if (lift) dropLift(true); else if (openBook) closeBook(); else if (panel) setPanel(null); else setMode("room"); }
+  if (mode === "shelf" && !panel && e.key === "ArrowLeft") goBay(bay + 1);
+  if (mode === "shelf" && !panel && e.key === "ArrowRight") goBay(bay - 1);
+});
+function goBay(i) { i = clamp(i, 0, 2); if (!lift) closeBook(true); bay = i; shelfView(i); syncNudges(); }
+selectSlot("table");
+
+// ---- sort and filter
+function renderArrange() {
+  const count = k => library.filter(b => !k || b.shelf === k).length;
+  $("filterChips").innerHTML = FILTERS.map(([k, l]) =>
+    `<button class="chip" type="button" data-filter="${k}" aria-pressed="${prefs.filter === k}">${l}<small>${count(k)}</small></button>`).join("");
+  $("orderChips").innerHTML = ORDERS.map(([k, l]) =>
+    `<button class="chip" type="button" data-order="${k}" aria-pressed="${prefs.order === k}">${l}</button>`).join("");
+}
+arrange.addEventListener("click", e => {
+  const b = e.target.closest("[data-filter],[data-order]"); if (!b) return;
+  if (b.dataset.order !== undefined) prefs.order = b.dataset.order; else prefs.filter = b.dataset.filter;
+  savePrefs(); buildShelves(); renderArrange();
+  if (shelved.length) goBay(shelved[0].bay);            // show where the order begins
+});
+
+// ---- a book off the shelf: it slides out towards you and its card rises
+function coverHtml(b) {
+  const c = colorOf(b), gen = `<div class="gen" style="background:${c};color:${b.ink || inkOn(c)}"><b>${esc(b.title)}</b><span>${esc(b.author)}</span></div>`;
+  const u = b.cover || (b.isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(b.isbn)}-M.jpg?default=false` : "");
+  return u ? `${gen}<img alt="Cover of ${esc(b.title)}" src="${esc(u)}" onerror="this.remove()" style="position:relative">` : gen;
+}
+const statusSeg = cur => `<div class="seg" role="group" aria-label="Reading status">${STATUS.map(([k, l]) =>
+  `<button type="button" data-status="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
+function renderCard() {
+  const b = openBook.b, r = clamp(Math.round(+b.myRating || 0), 0, 5);
+  const meta = [b.year && esc(b.year), b.pages && `${esc(b.pages)} pages`, b.dateRead && b.shelf === "read" && `read ${esc(String(b.dateRead).slice(0, 4))}`].filter(Boolean).join(" · ");
+  $("bookbody").innerHTML = `<div class="bk"><div class="cover">${coverHtml(b)}</div><div>
+    <h3>${esc(b.title)}</h3><p class="by">${esc(b.author)}</p>
+    <div class="rate" role="group" aria-label="Your rating">${[1, 2, 3, 4, 5].map(n =>
+      `<button type="button" data-star="${n}" aria-label="${n} of 5 stars" aria-pressed="${n <= r}">${n <= r ? "★" : "☆"}</button>`).join("")}</div>
+    ${meta ? `<div class="meta">${meta}</div>` : ""}
+    ${(b.themes || []).length ? `<div class="themes">${b.themes.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+  </div></div>
+  <div class="cardctl">${statusSeg(b.shelf)}
+    <button type="button" class="btn wide lookbtn" id="lookBtn" aria-expanded="false" aria-controls="cardLook">Change cover and spine</button>
+    <div class="pick" id="cardLook" hidden></div></div>
+  <div class="cardfoot"><button type="button" class="x" id="rmBook">Remove from library</button></div>`;
+  bookcard.classList.remove("looking");
+  if (lookOpenFor === b.id) toggleLook(true);
+}
+// the cover and spine picker on a book already shelved: each choice is saved and the spine redrawn where it stands
+let lookOpenFor = null, lookT = 0;
+function toggleLook(open) {
+  const b = openBook.b, el = $("cardLook"), btn = $("lookBtn");
+  lookOpenFor = open ? b.id : null;
+  el.hidden = !open; btn.setAttribute("aria-expanded", open); btn.textContent = open ? "Done choosing" : "Change cover and spine";
+  bookcard.classList.toggle("looking", open);
+  if (open && !el.picker) el.picker = lookPicker(el, b, { onShelf: true, base: () => openBook.b, onChange: () => {
+    if (!el.picker || !openBook) return;
+    const p = el.picker.book(), now = openBook.b;
+    Object.assign(now, { cover: p.cover, color: p.color, ink: p.ink, spineStyle: p.spineStyle }); if (p.spineImg) now.spineImg = p.spineImg; saveLib();
+    $("bookbody").querySelector(".bk .cover").innerHTML = coverHtml(now);
+    clearTimeout(lookT); lookT = setTimeout(() => respine(now.id), 180);
+  } });
+  bookView(openBook);                                    // the card changed height: frame the book again above it
+}
+// rebuild the shelves so a new spine shows, keeping the open book out without redrawing its card
+function respine(id) {
+  if (!openBook || openBook.b.id !== id) return;
+  buildShelves();
+  const s = shelved.find(o => o.b.id === id); if (!s) return;
+  openBook = s; s.tOut = 1; s.out = 1; s.moved = true;
+}
+function showBook(s, instant) {
+  if (openBook && openBook !== s) openBook.tOut = 0;
+  setPanel(null);
+  openBook = s; s.tOut = 1; if (instant || reduced) { s.out = 1; s.moved = true; }
+  renderCard(); bookcard.classList.add("open"); syncNudges();
+  bookView(s);
+}
+function closeBook(quiet) {
+  if (!openBook) return;
+  openBook.tOut = 0; openBook = null; bookcard.classList.remove("open", "looking"); lookOpenFor = null; clearTimeout(lookT);
+  if (!quiet && mode === "shelf") shelfView(bay);
+  syncNudges();
+}
+$("putback").addEventListener("click", () => closeBook());
+// after any change the shelves are rebuilt; an open book stays open wherever it now stands
+function rebuildKeep(id) {
+  buildShelves();
+  if (!id) return;
+  const s = shelved.find(o => o.b.id === id);
+  if (!s) { closeBook(); return; }
+  bay = s.bay; showBook(s, true);
+}
+$("bookbody").addEventListener("click", e => {
+  if (!openBook) return;
+  const b = openBook.b, st = e.target.closest("[data-status]"), star = e.target.closest("[data-star]");
+  if (st) {
+    b.shelf = st.dataset.status; if (b.shelf === "read" && !b.dateRead) b.dateRead = today();
+    saveLib(); rebuildKeep(b.id); toast(`Marked ${STATUS_LONG[b.shelf].toLowerCase()}.`);
+  } else if (star) {
+    const n = +star.dataset.star; b.myRating = (+b.myRating === n) ? 0 : n;
+    saveLib(); rebuildKeep(b.id);
+  } else if (e.target.id === "lookBtn") {
+    toggleLook(lookOpenFor !== b.id);
+  } else if (e.target.id === "rmBook") {
+    const i = library.indexOf(b); if (i < 0) return;
+    library.splice(i, 1); saveLib(); closeBook(true); buildShelves(); shelfView(bay);
+    toast(`Removed “${b.title}”.`, () => { library.splice(Math.min(i, library.length), 0, b); saveLib(); rebuildKeep(b.id); });
+  }
+});
+
+// ---- the view. In the room the reader stands still and turns their head; on the shelves they walk up to the
+// bookcase and stand square in front of a section; with a book out, they lean in close. Panels never hide the target.
+const ROOM_BASE = new THREE.Vector3().subVectors(LOOK, CAM).normalize(), SHELF_BASE = new THREE.Vector3(0, 0, 1);
+const camPos = CAM.clone(), tPos = CAM.clone(), base = ROOM_BASE.clone(), tBase = ROOM_BASE.clone();
+let yaw = 0, pitch = 0, zoom = 1, tYaw = 0, tPitch = 0, tZoom = 1, yawLimit = 0.45, dragging = null;
+const pitchLimit = () => mode === "room" ? 0.2 : 0.55;
+const tanV = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = () => tanV() * camera.aspect;
+function restingTop(el) { return (innerHeight - parseFloat(getComputedStyle(el).bottom) - el.offsetHeight) / innerHeight; }
+const hudFrac = () => (hud.offsetHeight || 80) / innerHeight, barFrac = () => ($("tabbar").offsetHeight + 8) / innerHeight;
+function aimAt(p, z, cover, place = 0.55) {
+  const d = p.clone().sub(CAM).normalize(), half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const ndcY = cover ? 1 - 2 * Math.max(0.2, restingTop(cover)) * place : 0;
+  tZoom = z;
+  tYaw = Math.atan2(ROOM_BASE.x, ROOM_BASE.z) - Math.atan2(d.x, d.z); tYaw = Math.atan2(Math.sin(tYaw), Math.cos(tYaw));
+  tPitch = clamp(Math.asin(ROOM_BASE.y) - Math.asin(d.y) + Math.atan(ndcY * Math.tan(half) / z), -0.55, 0.55);
+}
+function aimSlot(id) { const s = SLOTS.find(x => x.id === id); aimAt(s.focus, s.zoom, sheet, 0.58); }
+function roomView() { tPos.copy(CAM); tBase.copy(ROOM_BASE); }
+// square on to section i, far enough back that its shelves fill the space between the header and the panel below
+function shelfDist() {
+  const top = hudFrac(), bot = panel ? restingTop(panel === "add" ? addsheet : arrange) : 1 - barFrac();
+  const f = Math.max(0.3, bot - top);
+  return clamp(Math.max(BAY_W*1.12/2 / tanH(), 1.32/f/2 / tanV()), 0.9, 1.75);   // no further back: the lamp and table stand there
+}
+function shelfView(i) {
+  const top = hudFrac(), bot = panel ? restingTop(panel === "add" ? addsheet : arrange) : 1 - barFrac();
+  const d = shelfDist(), ndc = 1 - (top + bot);         // the middle of the clear space, in NDC
+  tPos.copy(B(bayMid(i), 0.30 + d, 1.83 - ndc * d * tanV()));
+  tBase.copy(SHELF_BASE); tYaw = 0; tPitch = 0; tZoom = 1;
+}
+function bookView(s) {
+  const d = 0.8, top = hudFrac(), bot = Math.max(0.35, restingTop(bookcard)), ndc = 1 - (top + bot);
+  tPos.set(clamp(s.cx, bayMid(0) - 0.3, bayMid(2) + 0.3), s.c.y - ndc * d * tanV(), -(s.y + d));
+  tBase.copy(SHELF_BASE); tYaw = 0; tPitch = 0; tZoom = 1;
+}
+
+// ---- touch. In the room: drag to look. On the shelves: drag to walk along the bookcase, tap a book to take it
+// out, hold a book to pick it up and carry it somewhere else.
+const ray = new THREE.Raycaster(), ndcV = new THREE.Vector2();
+function pick(e, objs) {
+  ndcV.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndcV, camera);
+  return ray.intersectObjects(objs.filter(Boolean), false)[0];
+}
+const bookOf = hit => hit && hit.object.userData.books ? hit.object.userData.books[Math.floor(hit.faceIndex / 12)] : null;
+let holdT = null;
+canvas.addEventListener("pointerdown", e => {
+  if (!e.isPrimary) return;
+  dragging = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch, px: tPos.x, t: performance.now(), bay };
+  canvas.setPointerCapture(e.pointerId); hideHint();
+  if (mode === "shelf" && !openBook && !panel) {
+    const s = bookOf(pick(e, bookMeshes));
+    if (s) holdT = setTimeout(() => { holdT = null; if (dragging) startLift(s, e); }, 380);
+  }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
+  if (holdT && Math.hypot(dx, dy) > 8) { clearTimeout(holdT); holdT = null; }
+  if (lift) return moveLift(e);
+  if (mode === "shelf") {
+    if (openBook || panel) return;
+    const wpp = 2 * (tPos.z ? Math.abs(-tPos.z - 0.30) : 1.6) * tanH() / innerWidth;
+    tPos.x = clamp(dragging.px + dx * wpp, bayMid(0), bayMid(2));      // +x is to the left: the shelves follow the finger
+    return;
+  }
+  const k = 1.6 / Math.max(innerWidth, innerHeight) / zoom;
+  tYaw = clamp(dragging.yaw + dx * k, -yawLimit, yawLimit);
+  tPitch = clamp(dragging.pitch + dy * k, -pitchLimit(), pitchLimit());
+});
+canvas.addEventListener("pointerup", e => {
+  if (!dragging) return;
+  clearTimeout(holdT); holdT = null;
+  const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y, quick = performance.now() - dragging.t < 500, from = dragging.bay;
+  dragging = null;
+  if (lift) return dropLift();
+  if (Math.hypot(dx, dy) < 8 && quick) return tap(e);
+  if (mode === "shelf" && !openBook && !panel) {
+    const near = [0, 1, 2].reduce((a, i) => Math.abs(bayMid(i) - tPos.x) < Math.abs(bayMid(a) - tPos.x) ? i : a, 0);
+    goBay(quick && Math.abs(dx) > 40 && near === from ? from + (dx > 0 ? 1 : -1) : near);
+  }
+});
+canvas.addEventListener("pointercancel", () => { clearTimeout(holdT); holdT = null; dragging = null; if (lift) dropLift(true); });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+function tap(e) {
+  if (panel) return setPanel(null);
+  const furniture = Object.values(pieces).flatMap(p => p.meshes).filter(m => m.visible && m.userData.slot);
+  const hit = pick(e, [bookcaseMesh, ...bookMeshes, ...furniture]);
+  if (!hit) { if (openBook) closeBook(); return; }
+  const s = bookOf(hit);
+  if (s) {
+    if (mode !== "shelf") { bay = s.bay; setMode("shelf"); }
+    if (openBook === s) closeBook(); else { bay = s.bay; showBook(s); }
+  } else if (hit.object === bookcaseMesh) {
+    if (openBook) return closeBook();
+    const i = clamp(Math.floor((hit.point.x - 0.025) / (BAY_W + 0.05)), 0, 2);
+    if (mode !== "shelf") { bay = i; setMode("shelf"); } else if (i !== bay) goBay(i);
+  } else if (hit.object.userData.slot && mode !== "shelf") {
+    activeSlot = hit.object.userData.slot; selectSlot(activeSlot); setMode("custom");
+  }
+}
+
+// ---- carrying a book to another place on the shelves
+const marker = new THREE.Mesh(new THREE.PlaneGeometry(0.006, 0.2), new THREE.MeshBasicMaterial({ color: 0xf2c27a, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+marker.renderOrder = 9; marker.visible = false; scene.add(marker);
+const carryPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.43), carryHit = new THREE.Vector3();   // Blender y = 0.43
+function startLift(s, e) {
+  const g = s.mesh.geometry, a = g.attributes;
+  const geo = new THREE.BufferGeometry(), c = s.c;
+  const pos = s.rest.slice(); for (let i = 0; i < 72; i += 3) { pos[i] -= c.x; pos[i+1] -= c.y; pos[i+2] -= c.z; }
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(a.uv.array.slice(s.vi*2, s.vi*2 + 48), 2));
+  geo.setAttribute("bcol", new THREE.BufferAttribute(a.bcol.array.slice(s.vi*3, s.vi*3 + 72), 3));
+  geo.setAttribute("shade", new THREE.BufferAttribute(a.shade.array.slice(s.vi, s.vi + 24), 1));
+  geo.setIndex([0,1,2,0,2,3, 4,5,6,4,6,7, 8,9,10,8,10,11, 12,13,14,12,14,15, 16,17,18,16,18,19, 20,21,22,20,22,23]);
+  const ghost = new THREE.Mesh(geo, s.mesh.material); ghost.renderOrder = 8; scene.add(ghost);
+  lift = { s, ghost, target: null, edgeT: null, edge: 0 };
+  setVerts(s, null);                                     // the book leaves its place
+  navigator.vibrate?.(12);
+  $("shelfcount").textContent = "Drop it where you want it";
+  syncNudges(); moveLift(e);
+}
+// off: how far the book has slid out (null: hidden while carried). turn 0..1: how far it has turned to show its front cover
+const TURN = -0.42;                                      // about 24 degrees, the left-hand cover swinging towards the room
+function setVerts(s, off, turn = 0) {
+  const a = s.mesh.geometry.attributes.position, r = s.rest, th = TURN*turn, c = Math.cos(th), sn = Math.sin(th);
+  let px = 0, pz = 0; for (let v = 0; v < 24; v++) { px += r[v*3]; pz += r[v*3+2]; } px /= 24; pz /= 24;   // turn about the book's middle
+  for (let v = 0; v < 24; v++) {
+    if (off === null) { a.array.set([r[0], r[1], r[2]], (s.vi + v) * 3); continue; }
+    const dx = r[v*3] - px, dz = r[v*3+2] - pz;
+    a.array.set([px + dx*c + dz*sn, r[v*3+1], pz - dx*sn + dz*c + off], (s.vi + v) * 3);
+  }
+  a.needsUpdate = true; renderer.shadowMap.needsUpdate = true;
+}
+const lowEdge = o => o.piv ? o.px - o.t*Math.cos(o.phi) : o.x;
+function moveLift(e) {
+  ndcV.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndcV, camera);
+  if (!ray.ray.intersectPlane(carryPlane, carryHit)) return;
+  const p = carryHit, { ghost, s } = lift;
+  ghost.position.set(p.x, p.y + s.h*0.35, p.z); ghost.rotation.z = 0.08;
+  // which shelf, and between which books
+  const bz = p.y, i = clamp(Math.floor((p.x - 0.025) / (BAY_W + 0.05)), 0, 2);
+  let z = 1.21; for (const L of [1.21, 1.55, 1.89, 2.23]) if (bz >= L - 0.03) z = L;
+  const ri = rowAt(i, z), vis = shelved.filter(o => o.row === ri && o !== s);
+  let k = vis.findIndex(o => o.cx < p.x); if (k < 0) k = vis.length;
+  lift.target = { ri, vis, k };
+  const mx = !vis.length ? BAYS[i].x1 - 0.02 : k === 0 ? vis[0].x + vis[0].t + 0.004 : lowEdge(vis[k - 1]) - 0.0035;
+  marker.position.copy(B(mx, 0.36, z + 0.1)); marker.visible = true;
+  // carried to the edge of the screen: walk along to the next section
+  const edge = e.clientX < innerWidth * 0.1 ? 1 : e.clientX > innerWidth * 0.9 ? -1 : 0;
+  if (edge !== lift.edge) { clearTimeout(lift.edgeT); lift.edge = edge; if (edge) lift.edgeT = setTimeout(() => { if (lift) { lift.edge = 0; goBay(bay + edge); } }, 550); }
+}
+function dropLift(cancel) {
+  if (!lift) return;
+  const { s, ghost, target } = lift; clearTimeout(lift.edgeT);
+  scene.remove(ghost); ghost.geometry.dispose(); marker.visible = false; lift = null;
+  if (cancel || !target || !moveBook(s.b.id, target)) { setVerts(s, 0); updateCount(); }
+  syncNudges();
+}
+function moveBook(id, t) {
+  let R = fullRows().map(r => r.filter(x => x !== id));
+  const row = R[t.ri];
+  let at = t.k < t.vis.length ? row.indexOf(t.vis[t.k].b.id) : t.vis.length ? row.indexOf(t.vis[t.vis.length - 1].b.id) + 1 : row.length;
+  if (at < 0) at = row.length;
+  if (rowWidth(row) + span(byId.get(id)) > ROW_ROOM) { toast("That shelf is full. Make room there first."); return false; }
+  row.splice(at, 0, id);
+  const was = prefs.order, filtered = prefs.filter && was !== "mine";
+  prefs.rows = R; prefs.order = "mine"; if (filtered) prefs.filter = "";
+  savePrefs(); buildShelves(); navigator.vibrate?.(8);
+  if (was !== "mine") toast(filtered ? "Moved. Showing all your books, in your own arrangement." : "Moved. The shelves now keep your own arrangement.");
+  return true;
+}
+
+// ---- adding books: scan a barcode, photograph the cover, search, type it in, or import a whole library
+// Book details come from Open Library (then Google Books). Where the page runs inside Claude, Claude reads cover
+// photos, and fills in details if those services can't be reached.
+const samplerP = (window.claude && typeof window.claude.use === "function" ? window.claude.use("sample") : Promise.resolve(null)).catch(() => null);
+let coverOK = false;
+samplerP.then(async s => { try { coverOK = !!(s && (await s.limits()).images); } catch (e) { coverOK = false; }
+  document.querySelectorAll(".opt[data-claude]").forEach(o => o.hidden = !coverOK); });
+async function askClaude(prompt, images, modelTier = "quick") {
+  const s = await samplerP; if (!s) throw { code: "unavailable" };
+  return s.json(prompt, images ? { images, modelTier } : { modelTier });
+}
+const claudeErr = e => ({ not_granted: "Claude wasn't allowed to help on this page.", rate_limited: "Claude is busy. Try again in a minute.",
+  unavailable: "Claude isn't available here." }[e && e.code] || "Claude couldn't read that. Try again.");
+
+const JUNK = /accessible book|protected daisy|in library|large type|open library|nyt:|bestseller|reading level|fiction, general|general$|overdrive|lending library|translations into|internet archive|^fiction$|, fiction|reviewed|award:|\(imaginary|[:=_]/i;
+const cleanThemes = list => { const seen = new Set(); return (list || []).map(s => String(s.name || s).trim()).filter(s => {
+  const k = s.toLowerCase().replace(/[^a-z0-9]/g, ""); if (!s || s.length >= 32 || JUNK.test(s) || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8); };
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+let netDown = false;                                   // Open Library and Google Books both unreachable from here
+async function lookup(isbn) {
+  let reached = false;
+  try {
+    const d = (await getJSON(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`))["ISBN:" + isbn]; reached = true;
+    if (d && d.title) return { title: d.title, author: (d.authors || []).map(a => a.name).join(", ") || "Unknown author", pages: d.number_of_pages || 0,
+      year: (String(d.publish_date || "").match(/\d{4}/) || [""])[0], themes: cleanThemes(d.subjects), cover: (d.cover && (d.cover.medium || d.cover.large)) || "" };
+  } catch (e) {}
+  try {
+    const v = ((await getJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).items || [])[0]; reached = true;
+    if (v) { const i = v.volumeInfo; return { title: i.title, author: (i.authors || []).join(", ") || "Unknown author", pages: i.pageCount || 0,
+      year: (i.publishedDate || "").slice(0, 4), themes: (i.categories || []).slice(0, 8), cover: ((i.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:") }; }
+  } catch (e) {}
+  netDown = !reached;
+  if (!reached) {                                        // last resort: ask Claude, and say the details need checking
+    try { const j = await askClaude(`A book has ISBN ${isbn}. If you know which book this exact ISBN belongs to, reply with JSON only: {"title": string, "author": string, "year": number or null, "pages": number or null}. If you are not sure, reply {"unknown": true}.`);
+      if (j && j.title) return { title: j.title, author: j.author || "Unknown author", year: j.year || "", pages: j.pages || 0, themes: [], cover: "", guess: true }; } catch (e) {}
+  }
+  return null;
+}
+async function searchBooks(q, limit = 12) {
+  try {
+    const docs = (await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${limit}&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i,isbn,subject`)).docs || [];
+    netDown = false;
+    return docs.filter(d => d.title).map(d => ({ id: "ol" + String(d.key).replace(/\W/g, ""), work: d.key, isbn: (d.isbn || []).find(i => /^97[89]\d{10}$/.test(i)) || "",
+      title: d.title, author: (d.author_name || []).slice(0, 2).join(", ") || "Unknown author", pages: d.number_of_pages_median || 0, year: d.first_publish_year || "",
+      themes: cleanThemes(d.subject).slice(0, 6), cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "" }));
+  } catch (e) {
+    netDown = true;
+    try { const j = await askClaude(`List up to 6 real, published books that best match the search "${q}" (by title and/or author). Reply with JSON only: {"books": [{"title": string, "author": string, "year": number or null, "pages": number or null}]}. Only books you are confident exist.`);
+      return (j.books || []).filter(b => b && b.title).map(b => ({ title: b.title, author: b.author || "Unknown author", year: b.year || "", pages: b.pages || 0, themes: [], cover: "", guess: true }));
+    } catch (e2) { throw e; }
+  }
+}
+function makeBook(info, shelf = "to-read") {
+  const b = { id: "", isbn: info.isbn || "", title: String(info.title).trim(), author: String(info.author || "Unknown author").trim(), pages: +info.pages || 0,
+    year: info.year || "", myRating: 0, avgRating: 0, shelf, themes: info.themes || [], notes: "", dateAdded: today(), dateRead: shelf === "read" ? today() : "",
+    cover: info.cover || "", color: info.color || "", themesTried: true };
+  if (info.ink) b.ink = info.ink;
+  if (info.spineImg) b.spineImg = info.spineImg;
+  if (SPINE_STYLES.includes(info.spineStyle) || (info.spineStyle === PHOTO && info.spineImg)) b.spineStyle = info.spineStyle;
+  b.id = b.isbn ? "b" + b.isbn : newId(b);
+  return b;
+}
+const sameBook = (a, b) => (a.isbn && b.isbn && a.isbn === b.isbn) || (a.title + "|" + a.author).toLowerCase() === (b.title + "|" + b.author).toLowerCase();
+// add a book; then, unless the reader is scanning a pile, walk to it and take it out to show where it went
+function addBook(b, { stay } = {}) {
+  const have = library.find(x => sameBook(x, b));
+  if (have) { toast(`“${have.title}” is already on your shelves.`); if (!stay) { setPanel(null); rebuildKeep(have.id); } return false; }
+  if (byId.has(b.id)) b.id = newId(b);
+  library.push(b); saveLib();
+  if (stay) { buildShelves(); toast(`Added “${b.title}”.`); return true; }
+  setPanel(null); rebuildKeep(b.id);
+  if (!shelved.some(o => o.b.id === b.id)) toast(prefs.filter ? `Added. It's hidden by the ${STATUS_LONG[prefs.filter]} filter.` : "Added. Your shelves are full, so it waits in The Shelf.");
+  return true;
+}
+// a found book, ready to add: title and author can be corrected, and the status chosen
+function foundCard(box, info, { stay, note } = {}) {
+  let shelf = "to-read";
+  box.innerHTML = `<div class="found"><div class="cover sm"></div><div class="fb">
+      <input class="ft" value="${esc(info.title)}" aria-label="Title" autocomplete="off"><input class="fa" value="${esc(info.author)}" aria-label="Author" autocomplete="off">
+      <small>${[info.year, info.pages && info.pages + " pages", info.isbn && "ISBN " + info.isbn].filter(Boolean).map(esc).join(" · ")}${note ? `<em>${esc(note)}</em>` : ""}</small></div>
+    <div class="pick"></div>
+    ${statusSeg(shelf)}<button class="btn primary wide" type="button">Add to shelf</button></div>`;
+  const q = s => box.querySelector(s), named = () => ({ ...info, title: q(".ft").value.trim() || info.title, author: q(".fa").value.trim() });
+  const drawCover = () => { q(".cover").innerHTML = coverHtml(picker.book()); };
+  const picker = lookPicker(q(".pick"), info, { base: named, onChange: drawCover });
+  drawCover();
+  for (const s of [".ft", ".fa"]) q(s).addEventListener("change", () => { picker.redraw(); drawCover(); });
+  box.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("[data-status]"); if (!b) return;
+    shelf = b.dataset.status; for (const x of box.querySelectorAll("[data-status]")) x.setAttribute("aria-pressed", x === b); });
+  q(".btn.primary").addEventListener("click", () => {
+    const title = q(".ft").value.trim(); if (!title) return q(".ft").focus();
+    const ok = addBook(makeBook(picker.book(), shelf), { stay });
+    if (stay && ok) box.innerHTML = "";
+  });
+}
+// Choosing how a book looks: its cover from any edition, and its spine's style and colour.
+// base() gives the book as it stands; book() gives it with the choices made here. For a book still being added, the spine
+// takes the cover's colour until a colour is picked; a book already on the shelf keeps its colour until you change the cover.
+let pickN = 0;
+const MAX_COVERS = 6;
+function lookPicker(root, info, { base = () => info, onChange = () => {}, onShelf = false } = {}) {
+  const n = ++pickN, look = {
+    cover: info.cover || (info.isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(info.isbn)}-M.jpg?default=false` : ""),
+    color: colorOf(info), ink: info.ink || "", ownColour: !!info.color && !onShelf,
+    spineImg: info.spineImg || "", spineStyle: SPINE_STYLES.includes(info.spineStyle) || (info.spineStyle === PHOTO && info.spineImg) ? info.spineStyle : hash(info.title + "spine") % 3,
+    covers: [], palette: [] };
+  root.innerHTML = `<div class="plbl" id="covLbl${n}">Cover <small>finding other editions…</small></div>
+    <div class="strip covers" role="radiogroup" aria-labelledby="covLbl${n}"></div>
+    <div class="plbl" id="spLbl${n}">Spine</div>
+    <div class="strip spines" role="radiogroup" aria-labelledby="spLbl${n}"></div>
+    <button type="button" class="btn spinebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.cover}</svg>Photograph the spine</button>
+    <div class="spineshot" hidden></div>
+    <div class="swatches" role="radiogroup" aria-label="Spine colour"></div>`;
+  const q = s => root.querySelector(s), qa = s => root.querySelectorAll(s);
+  let spare = [];                                        // covers found beyond the six shown, kept to stand in for broken ones
+  const book = () => ({ ...base(), cover: look.cover, color: look.color, ink: look.ink || inkOn(look.color), spineStyle: look.spineStyle, spineImg: look.spineImg });
+
+  const drawCovers = () => {
+    q(".covers").innerHTML = look.covers.map((u, i) => `<button type="button" role="radio" aria-checked="${u === look.cover}" aria-label="Cover ${i + 1} of ${look.covers.length}" data-cover="${esc(u)}">
+      <img alt="" src="${esc(u)}" loading="lazy"></button>`).join("");
+    for (const img of qa(".covers img"))                  // a missing or blank cover is dropped from the choices
+      img.addEventListener("error", () => dropCover(img)), img.addEventListener("load", () => { if (img.naturalWidth < 20) dropCover(img); });
+  };
+  // a missing or blank cover is dropped, and the next one found takes its place, so up to six real covers show
+  const dropCover = img => { const btn = img.parentNode, u = btn.dataset.cover; look.covers = look.covers.filter(x => x !== u);
+    const next = spare.shift();
+    if (next) { look.covers.push(next); btn.dataset.cover = next; btn.setAttribute("aria-checked", false); img.src = next; }
+    else btn.remove();
+    countCovers();
+    if (u === look.cover && look.covers.length) chooseCover(look.covers[0], true); };
+  const countCovers = () => { q(".plbl small").textContent = look.covers.length ? "" : "none found"; };
+  const drawSpines = () => {
+    const b = book(), d = dims(b), w = clamp(Math.round(CELL_H*d.t/d.h0), 96, 220);
+    const styles = look.spineImg ? [PHOTO, ...SPINE_STYLES] : SPINE_STYLES;   // your own photo first, once there is one
+    q(".spines").innerHTML = styles.map(s => `<button type="button" role="radio" aria-checked="${s === look.spineStyle}" data-style="${s}"
+      aria-label="${["Gilt bands", "Title label", "Plain", "Your photo of the spine"][s]}"><canvas></canvas></button>`).join("");
+    qa(".spines canvas").forEach((c, i) => { c.width = w; c.height = CELL_H; drawSpine(c.getContext("2d"), 0, 0, w, CELL_H, { ...b, spineStyle: styles[i] }); });
+  };
+  const drawSwatches = () => {
+    const sw = (c, from) => `<button type="button" role="radio" aria-checked="${c === look.color}" data-color="${c}" style="background:${c}"
+      aria-label="${from ? "Colour from the cover" : "Cloth colour"} ${c}"></button>`;
+    const own = !look.palette.includes(look.color) && !CLOTH.includes(look.color);
+    q(".swatches").innerHTML = look.palette.map(c => sw(c, true)).join("") + (look.palette.length ? `<i class="sep"></i>` : "")
+      + CLOTH.map(c => sw(c)).join("")
+      + `<label class="own${own ? " on" : ""}" title="Any colour"${own ? ` style="background:${look.color}"` : ""}><input type="color" value="${look.color}" aria-label="Any spine colour"></label>`;
+  };
+  // quiet: shown without being chosen by hand, so a book on the shelf keeps its spine colour
+  const chooseCover = async (u, quiet) => {
+    const changed = u !== look.cover; look.cover = u;
+    for (const x of qa("[data-cover]")) x.setAttribute("aria-checked", x.dataset.cover === u);
+    if (changed) onChange();
+    const pal = await coverPalette(u); if (look.cover !== u) return;
+    look.palette = pal;
+    const follow = !look.ownColour && !(onShelf && quiet);
+    if (follow && pal.length && pal[0] !== look.color) { look.color = pal[0]; look.ink = ""; drawSpines(); onChange(); }
+    drawSwatches();
+  };
+  const chooseColour = (c, own) => { look.color = c; look.ink = ""; look.ownColour = true;
+    if (look.spineStyle === PHOTO) look.spineStyle = hash(look.cover + info.title) % 3;   // a colour is for a cloth spine, not the photo
+    drawSpines(); onChange();
+    if (own) { const l = q(".own"); l.classList.add("on"); l.style.background = c; for (const x of qa("[data-color]")) x.setAttribute("aria-checked", false); }
+    else drawSwatches(); };
+
+  drawSpines(); drawSwatches();
+  if (look.cover) { look.covers = [look.cover]; drawCovers(); chooseCover(look.cover, true); }
+  coverChoices(info).then(list => {
+    if (!root.isConnected) return;
+    look.covers = [...new Set([...look.covers, ...list])]; spare = look.covers.splice(MAX_COVERS); drawCovers(); countCovers();
+    if (!look.cover && look.covers.length) chooseCover(look.covers[0], onShelf);
+  });
+
+  q(".covers").addEventListener("click", e => { const b = e.target.closest("[data-cover]"); if (b) chooseCover(b.dataset.cover); });
+  q(".spines").addEventListener("click", e => { const b = e.target.closest("[data-style]"); if (!b) return;
+    look.spineStyle = +b.dataset.style; for (const x of qa("[data-style]")) x.setAttribute("aria-checked", x === b); onChange(); });
+  q(".swatches").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b) chooseColour(b.dataset.color); });
+  q(".swatches").addEventListener("input", e => { if (e.target.type === "color") chooseColour(e.target.value, true); });
+  if (look.spineImg) pic(look.spineImg, () => root.isConnected && drawSpines());
+
+  // your own photo of the spine: take it, frame the spine, and it becomes this book's spine on the shelf
+  const shotBtn = q(".spinebtn"), shot = q(".spineshot");
+  const endShot = () => { stopPickerCam(); shot.hidden = true; shot.innerHTML = ""; shotBtn.hidden = false; };
+  shotBtn.addEventListener("click", () => {
+    shotBtn.hidden = true; shot.hidden = false;
+    shot.innerHTML = `<div class="shotpick"></div><button type="button" class="btn wide" data-a="cancel">Cancel</button>`;
+    shot.querySelector("[data-a=cancel]").addEventListener("click", endShot);
+    photoPicker(shot.querySelector(".shotpick"), { multiple: false, icon: ICON.cover, title: "Take a photo of the spine",
+      sub: "Straight on, filling the frame, in good light", onImages: async ([f]) => {
+        stopPickerCam();
+        const url = await cropSpine(shot, f).catch(() => null);
+        endShot(); if (!url) return;
+        await picReady(url);
+        look.spineImg = url; look.spineStyle = PHOTO; drawSpines(); onChange();
+      } });
+  });
+  return { book, redraw: drawSpines };
+}
+// Frame the spine in a photo: drag a box over it, turn the photo if it's on its side. Gives a spine-shaped picture,
+// 512 high, as a small JPEG to keep with the book. A box wider than it is tall is a spine lying down, so it is stood up.
+async function cropSpine(holder, file) {
+  let src = (await shrink(file, 1400, 0.9)).canvas;
+  const box = document.createElement("div"); box.className = "spineshot"; holder.replaceChildren(box);
+  return new Promise(done => {
+    box.innerHTML = `<p class="note pad0">Drag a box around the spine.</p><div class="crop"><canvas aria-label="Your photo. Drag to frame the spine."></canvas></div>
+      <div class="two"><button type="button" class="btn" data-a="turn">Turn the photo</button><button type="button" class="btn primary" data-a="use">Use this spine</button></div>
+      <button type="button" class="btn wide" data-a="cancel">Cancel</button>`;
+    const cv = box.querySelector("canvas"), g = cv.getContext("2d");
+    let k = 1, sel = null, from = null;
+    const fit = () => {
+      k = Math.min(1, 320 / src.height, Math.max(200, box.clientWidth - 4) / src.width);
+      cv.width = Math.round(src.width*k); cv.height = Math.round(src.height*k);
+      sel = { x: src.width*0.4, y: src.height*0.04, w: src.width*0.2, h: src.height*0.92 };   // a guess: a tall strip down the middle
+      draw();
+    };
+    const draw = () => {
+      g.drawImage(src, 0, 0, cv.width, cv.height);
+      const [x, y, w, h] = [sel.x*k, sel.y*k, sel.w*k, sel.h*k];
+      g.fillStyle = "rgba(10,6,4,.6)";
+      g.fillRect(0, 0, cv.width, y); g.fillRect(0, y + h, cv.width, cv.height - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, cv.width - x - w, h);
+      g.strokeStyle = "#e9b872"; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    };
+    const at = e => { const r = cv.getBoundingClientRect();
+      return [clamp((e.clientX - r.left) / r.width * src.width, 0, src.width), clamp((e.clientY - r.top) / r.height * src.height, 0, src.height)]; };
+    cv.addEventListener("pointerdown", e => { from = at(e); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", e => { if (!from) return; const [x, y] = at(e);
+      if (Math.abs(x - from[0]) > 6 && Math.abs(y - from[1]) > 6) { sel = { x: Math.min(x, from[0]), y: Math.min(y, from[1]), w: Math.abs(x - from[0]), h: Math.abs(y - from[1]) }; draw(); } });
+    cv.addEventListener("pointerup", () => { from = null; });
+    box.addEventListener("click", e => {
+      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      if (a === "cancel") return done(null);
+      if (a === "turn") {                                // a quarter turn clockwise
+        const t = document.createElement("canvas"); t.width = src.height; t.height = src.width;
+        const tg = t.getContext("2d"); tg.translate(t.width, 0); tg.rotate(Math.PI/2); tg.drawImage(src, 0, 0); src = t; fit(); return;
+      }
+      if (a === "use") {
+        const side = sel.w > sel.h, sw = side ? sel.h : sel.w, sh = side ? sel.w : sel.h;
+        const o = document.createElement("canvas"); o.height = CELL_H; o.width = clamp(Math.round(CELL_H*sw/sh), 24, 240);
+        const og = o.getContext("2d");
+        if (side) { og.translate(o.width, 0); og.rotate(Math.PI/2); og.drawImage(src, sel.x, sel.y, sel.w, sel.h, 0, 0, o.height, o.width); }
+        else og.drawImage(src, sel.x, sel.y, sel.w, sel.h, 0, 0, o.width, o.height);
+        done(o.toDataURL("image/jpeg", 0.82));
+      }
+    });
+    requestAnimationFrame(fit);
+  });
+}
+// every cover we can find for a book: each Open Library edition's, then Google Books' (remembered, so reopening is instant)
+const olCover = id => `https://covers.openlibrary.org/b/id/${id}-M.jpg`, coverMemo = new Map();
+function coverChoices(info) {
+  const k = [info.work, info.isbn, info.title, info.author].join("|");
+  if (!coverMemo.has(k)) coverMemo.set(k, findCovers(info));
+  return coverMemo.get(k);
+}
+async function findCovers(info) {
+  const ol = [], gb = [], norm = s => String(s || "").toLowerCase().replace(/\(.*?\)|[^a-z0-9]/g, "");
+  const fromOL = async () => {
+    let work = info.work;
+    if (!work && info.isbn) { const e = await getJSON(`https://openlibrary.org/isbn/${encodeURIComponent(info.isbn)}.json`);
+      (e.covers || []).filter(c => c > 0).forEach(c => ol.push(olCover(c))); work = e.works?.[0]?.key; }
+    if (!work) work = ((await getJSON(`https://openlibrary.org/search.json?title=${encodeURIComponent(info.title)}&author=${encodeURIComponent(info.author || "")}&limit=1&fields=key`)).docs || [])[0]?.key;
+    if (!/^\/works\/OL\d+W$/.test(work || "")) return;
+    const d = await getJSON(`https://openlibrary.org${work}/editions.json?limit=100`);
+    for (const e of d.entries || []) for (const c of e.covers || []) if (c > 0) ol.push(olCover(c));
+  };
+  const fromGoogle = async () => {
+    const surname = (info.author || "").split(",")[0].trim().split(/\s+/).pop();
+    const d = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(`intitle:${info.title}` + (surname ? ` inauthor:${surname}` : ""))}&maxResults=20&printType=books`);
+    const want = norm(info.title);
+    for (const v of d.items || []) { const i = v.volumeInfo || {}, t = norm(i.title), u = (i.imageLinks || {}).thumbnail;
+      if (u && t && (t.includes(want) || want.includes(t))) gb.push(u.replace(/^http:/, "https:").replace(/&edge=curl/, "")); }
+  };
+  await Promise.allSettled([fromOL(), fromGoogle()]);
+  return [...new Set([...ol, ...gb])];
+}
+// the cover's main colours, deepened a little as cloth on a spine; covers that won't share their pixels give none
+function coverPalette(url) {
+  if (!url) return Promise.resolve([]);
+  return new Promise(done => {
+    const img = new Image(); if (!url.startsWith("data:")) img.crossOrigin = "anonymous";
+    img.onerror = () => done([]);
+    img.onload = () => { try {
+      const W = 24, H = 36, c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data, bins = new Map();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y*W + x)*4, k = (d[i] >> 5) << 6 | (d[i+1] >> 5) << 3 | (d[i+2] >> 5), wt = (x < 3 || x >= W - 3) ? 3 : 1;   // a spine carries the colour at the cover's edge
+        const v = bins.get(k) || [0, 0, 0, 0]; v[0] += d[i]*wt; v[1] += d[i+1]*wt; v[2] += d[i+2]*wt; v[3] += wt; bins.set(k, v);
+      }
+      const out = [];
+      for (const [r, gg, b, n] of [...bins.values()].sort((a, b) => b[3] - a[3])) {
+        const rgb = [r/n, gg/n, b/n].map(v => v*0.88);
+        if (out.some(o => Math.hypot(o[0] - rgb[0], o[1] - rgb[1], o[2] - rgb[2]) < 56)) continue;
+        out.push(rgb); if (out.length === 4) break;
+      }
+      done(out.map(o => "#" + o.map(v => Math.round(v).toString(16).padStart(2, "0")).join("")));
+    } catch (e) { done([]); } };
+    img.src = url;
+  });
+}
+
+const ICON = {
+  scan: '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M10.5 9v6M13 9v6M16 9v6"/>',
+  cover: '<path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  manual: '<path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M14 7l3 3"/>',
+  import: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>',
+  kindle: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 6.5h6M9 9.5h6M9 12.5h4"/><path d="M11 18h2"/>',
+};
+const ADD = {
+  menu: ["Add books", () => `<div class="opts">
+    ${opt("scan", "Scan a barcode", "The ISBN barcode on the back cover")}
+    ${opt("cover", "Photograph the cover", "Claude reads it and finds the book", true)}
+    ${opt("kindle", "From your Kindle", "Photos or screenshots of your Kindle library", true)}
+    ${opt("search", "Search", "By title, author or both")}
+    ${opt("manual", "Type it in", "For a book no search can find")}
+    ${opt("import", "Import a library", "From Goodreads, StoryGraph or a Shelf Life backup")}</div>`],
+  scan: ["Scan a barcode", () => `<div class="cam"><video id="video" playsinline muted></video><div class="aimline"></div></div>
+    <p class="status" id="scanStatus">Starting the camera…</p><div id="foundBox"></div>
+    <label class="btn wide"><input type="file" accept="image/*" capture="environment" id="barPhoto" hidden>Take a photo of the barcode instead</label>
+    <form class="inline" id="isbnForm"><input id="isbnIn" inputmode="numeric" placeholder="Or type the ISBN" aria-label="ISBN" autocomplete="off"><button class="btn">Look up</button></form>`],
+  cover: ["Photograph the cover", () => `<div id="coverPick"></div>
+    <div class="snap" id="snap"></div><p class="status" id="coverStatus"></p><div id="foundBox"></div>`],
+  search: ["Search", () => `<form class="inline" id="searchForm"><input id="searchIn" type="search" placeholder="Title, author or both" enterkeyhint="search" aria-label="Search for a book" autocomplete="off"><button class="btn">Search</button></form>
+    <p class="status" id="searchStatus"></p><div class="results" id="results"></div>
+    <div id="picked" hidden><button class="btn backres" type="button" id="backRes">← All results</button><div id="foundBox"></div></div>`],
+  manual: ["Type it in", () => `<form class="form" id="manualForm">
+    <label>Title<input name="title" required autocomplete="off"></label><label>Author<input name="author" autocomplete="off"></label>
+    <div class="two"><label>Pages<input name="pages" inputmode="numeric" autocomplete="off"></label><label>Year<input name="year" inputmode="numeric" autocomplete="off"></label></div>
+    ${statusSeg("to-read")}<button class="btn primary wide">Put it on the shelf</button></form>`],
+  kindle: ["From your Kindle", () => `<div id="kindlePick"></div>
+    <p class="status" id="kindleStatus"></p><div id="kindleList"></div>`],
+  import: ["Import a library", () => `<div class="steps">
+      <h4>Goodreads</h4><p>On goodreads.com open <b>My Books</b>, then <b>Import and export</b> (under Tools), then <b>Export Library</b>. Save the file it makes.</p>
+      <h4>StoryGraph</h4><p>On thestorygraph.com open your profile, then <b>Manage Account</b>, then <b>Export StoryGraph Library</b>.</p>
+      <h4>Shelf Life</h4><p>A backup saved from The Shelf’s settings.</p></div>
+    <label class="btn primary wide"><input type="file" accept=".csv,.json,text/csv,application/json" id="importFile" hidden>Choose the file</label>
+    <p class="status" id="importStatus">Books already on your shelves are updated, not doubled.</p>`],
+};
+function opt(go, title, sub, claude) {            // claude: only offered where Claude can look at photos
+  return `<button class="opt" type="button" data-go="${go}"${claude ? ` data-claude${coverOK ? "" : " hidden"}` : ""}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[go]}</svg>
+    <span><b>${title}</b><small>${sub}</small></span></button>`;
+}
+const addBody = $("addBody");
+function showAdd(view) {
+  stopScan();
+  $("addBack").hidden = view === "menu"; $("addTitle").textContent = ADD[view][0];
+  addBody.innerHTML = ADD[view][1](); addBody.scrollTop = 0;
+  ({ scan: wireScan, cover: wireCover, kindle: wireKindle, search: wireSearch, manual: wireManual, import: wireImport })[view]?.();
+  if (mode === "shelf" && panel === "add") shelfView(bay);   // the panel changed height
+}
+addBody.addEventListener("click", e => { const o = e.target.closest("[data-go]"); if (o) showAdd(o.dataset.go); });
+$("addBack").addEventListener("click", () => showAdd("menu"));
+const say = (id, msg, err) => { const el = $(id); if (el) { el.textContent = msg; el.classList.toggle("err", !!err); } };
+
+// barcode: the camera live (the browser's own detector, else ZXing), or a photo, or the number typed in
+let zxingP = null, scanStream = null, scanReader = null, scanLoop = 0, scanBusy = false, lastCode = "";
+function loadZxing() {
+  return zxingP ||= new Promise((res, rej) => { const s = document.createElement("script");
+    s.src = "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"; s.onload = () => res(window.ZXing); s.onerror = rej; document.head.appendChild(s); });
+}
+async function nativeDetector() {
+  try { if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("ean_13")) return new BarcodeDetector({ formats: ["ean_13", "upc_a"] }); } catch (e) {}
+  return null;
+}
+async function wireScan() {
+  const video = $("video");
+  $("isbnForm").addEventListener("submit", e => { e.preventDefault(); gotCode($("isbnIn").value); });
+  $("barPhoto").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    say("scanStatus", "Reading the photo…");
+    try {
+      const det = await nativeDetector(); let code = "";
+      if (det) code = ((await det.detect(await createImageBitmap(f)))[0] || {}).rawValue || "";
+      else { const Z = await loadZxing(), url = URL.createObjectURL(f); try { code = (await new Z.BrowserMultiFormatReader().decodeFromImageUrl(url)).getText(); } finally { URL.revokeObjectURL(url); } }
+      if (!code) throw 0; gotCode(code);
+    } catch (err) { say("scanStatus", "No barcode found in that photo. Try a closer, sharper shot.", true); }
+  });
+  const run = ++scanLoop;
+  try {
+    const det = await nativeDetector();
+    if (det) {
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (run !== scanLoop) return stopScan();
+      video.srcObject = scanStream; await video.play();
+      say("scanStatus", "Hold the barcode inside the frame.");
+      const tick = async () => { if (run !== scanLoop) return;
+        try { const r = await det.detect(video); if (r[0]) gotCode(r[0].rawValue, true); } catch (e) {}
+        setTimeout(tick, 220); };
+      tick();
+    } else {
+      const Z = await loadZxing(); if (run !== scanLoop) return;
+      const hints = new Map(); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13]);
+      scanReader = new Z.BrowserMultiFormatReader(hints);
+      await scanReader.decodeFromConstraints({ video: { facingMode: "environment" } }, video, r => { if (r) gotCode(r.getText(), true); });
+      if (run === scanLoop) say("scanStatus", "Hold the barcode inside the frame."); else stopScan();
+    }
+  } catch (e) {
+    if (run !== scanLoop) return;
+    say("scanStatus", "The camera can't be opened here. Take a photo of the barcode, or type the ISBN.", true);
+    $("video").closest(".cam").hidden = true;
+  }
+}
+function stopScan() {
+  scanLoop++; stopPickerCam();
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  if (scanReader) { try { scanReader.reset(); } catch (e) {} scanReader = null; }
+}
+async function gotCode(raw, live) {
+  const isbn = cleanIsbn(raw);
+  if (scanBusy || (live && isbn === lastCode)) return;
+  if (!(isbn.length === 13 && /^97[89]/.test(isbn)) && isbn.length !== 10) { if (!live) say("scanStatus", "That isn't a book barcode. Look for the one starting 978 or 979.", true); return; }
+  scanBusy = true; lastCode = isbn; navigator.vibrate?.(10);
+  say("scanStatus", `Found ${isbn}. Looking it up…`);
+  const have = library.find(b => b.isbn === isbn);
+  if (have) { scanBusy = false; say("scanStatus", `“${have.title}” is already on your shelves. Scan the next one.`); return; }
+  const info = await lookup(isbn); scanBusy = false;
+  if (!$("foundBox")) return;
+  if (!info) { say("scanStatus", netDown ? "Couldn't reach the book catalogues. Check your connection, or type the book in." : `No details found for ISBN ${isbn}. Try Search instead.`, true); return; }
+  say("scanStatus", "Add it, then scan the next one.");
+  foundCard($("foundBox"), { ...info, isbn }, { stay: true, note: info.guess ? " · from Claude, check these" : "" });
+}
+
+// ---- choosing photos. Some in-app views (the Claude app on Android among them) can't open the phone's photo picker
+// from a page, so a tap on a file input does nothing. If the picker doesn't open, the page offers its own camera and a
+// place to paste a screenshot, and (in an app view) a link to open the page in the phone's browser instead.
+const ARTIFACT_URL = "https://claude.ai/artifact/VkCT2SeGfhYWFcsE49MTLY";
+const inAppView = /; wv\)/.test(navigator.userAgent) && !/github\.io$/.test(location.hostname);
+let pickerStream = null;
+function stopPickerCam() { if (pickerStream) { pickerStream.getTracks().forEach(t => t.stop()); pickerStream = null; } }
+function photoPicker(box, { multiple, title, sub, icon, onImages }) {
+  box.innerHTML = `<button type="button" class="drop pick">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+      <b>${title}</b><small>${sub}</small></button>
+    <input type="file" accept="image/*"${multiple ? " multiple" : ""} class="vh" tabindex="-1" aria-hidden="true">
+    <div class="alt" hidden>
+      <p class="note pad0 why"></p>
+      <div class="two"><button type="button" class="btn" data-a="cam">Use the camera</button><button type="button" class="btn" data-a="paste">Paste a screenshot</button></div>
+      <div class="cam" hidden><video playsinline muted></video></div>
+      <div class="two camctl" hidden><button type="button" class="btn primary" data-a="snap">Take photo</button><button type="button" class="btn" data-a="stop">Done</button></div>
+      <div class="pastebox" contenteditable="true" hidden role="textbox" aria-label="Paste a screenshot here"></div>
+      ${inAppView ? `<p class="note pad0">Or <a href="${ARTIFACT_URL}" target="_blank" rel="noopener">open this page in Chrome</a>, where choosing photos works normally.</p>` : ""}
+    </div>`;
+  const q = sel => box.querySelector(sel), input = q("input"), alt = q(".alt"), video = q("video"), paste = q(".pastebox");
+  const showAlt = why => { alt.hidden = false; q(".why").textContent = why; if (mode === "shelf" && panel === "add") shelfView(bay); };
+  if (inAppView) showAlt("If tapping above doesn't open your photos, use the camera here or paste a screenshot.");
+  q(".pick").addEventListener("click", () => {
+    let opened = false; const mark = () => { opened = true; };
+    addEventListener("blur", mark); document.addEventListener("visibilitychange", mark);
+    input.click();
+    setTimeout(() => { removeEventListener("blur", mark); document.removeEventListener("visibilitychange", mark);
+      if (!opened && alt.hidden) showAlt("Your photos didn't open from here. Use the camera instead, or paste a screenshot."); }, 1500);
+  });
+  input.addEventListener("change", () => { const f = [...input.files]; input.value = ""; if (f.length) onImages(f); });
+  alt.addEventListener("click", async e => {
+    const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+    if (a === "cam") {
+      paste.hidden = true;
+      try {
+        stopPickerCam();
+        pickerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } } });
+        video.srcObject = pickerStream; await video.play();
+        q(".cam").hidden = false; q(".camctl").hidden = false; q(".why").textContent = "Fill the frame with the screen, then take the photo.";
+      } catch (err) { q(".why").textContent = "The camera can't be opened here either. Paste a screenshot instead" + (inAppView ? ", or open the page in Chrome." : "."); }
+    } else if (a === "snap") {
+      if (!video.videoWidth) return;
+      const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.9)); navigator.vibrate?.(15);
+      q(".cam").animate?.([{ opacity: .3 }, { opacity: 1 }], 250);
+      if (!multiple) { stopPickerCam(); q(".cam").hidden = true; q(".camctl").hidden = true; }
+      onImages([blob]);
+    } else if (a === "stop") { stopPickerCam(); q(".cam").hidden = true; q(".camctl").hidden = true; }
+    else if (a === "paste") {
+      stopPickerCam(); q(".cam").hidden = true; q(".camctl").hidden = true;
+      try {                                               // straight from the clipboard, where the view allows it
+        for (const item of await navigator.clipboard.read()) {
+          const t = item.types.find(t => t.startsWith("image/")); if (t) return onImages([await item.getType(t)]);
+        }
+      } catch (err) {}
+      paste.hidden = false; paste.focus();
+      q(".why").textContent = "Take a screenshot, tap Copy, then long-press the box below and choose Paste.";
+    }
+  });
+  paste.addEventListener("paste", e => {
+    e.preventDefault();
+    const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
+    if (files.length) { paste.hidden = true; onImages(files); } else q(".why").textContent = "That wasn't a picture. Copy the screenshot itself, then paste it here.";
+  });
+  paste.addEventListener("input", () => { paste.textContent = ""; });
+}
+
+// cover photo: Claude reads the title and author, Open Library finds the edition; the photo gives the spine its colour
+function shrink(file, max, q = 0.82) {
+  return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => res({ blob: b, canvas: c, url: c.toDataURL("image/jpeg", 0.72) }), "image/jpeg", q); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); }; img.src = url; });
+}
+function coverColour(c) {                               // the cover's main cloth colour, a little deeper for a spine
+  const s = document.createElement("canvas"); s.width = s.height = 24; const g = s.getContext("2d");
+  g.drawImage(c, c.width*0.1, c.height*0.1, c.width*0.8, c.height*0.8, 0, 0, 24, 24);
+  const d = g.getImageData(0, 0, 24, 24).data, bins = new Map();
+  for (let i = 0; i < d.length; i += 4) { const k = (d[i] >> 5) << 6 | (d[i+1] >> 5) << 3 | (d[i+2] >> 5); const v = bins.get(k) || [0, 0, 0, 0]; v[0] += d[i]; v[1] += d[i+1]; v[2] += d[i+2]; v[3]++; bins.set(k, v); }
+  const [r, gg, b, n] = [...bins.values()].sort((a, b) => b[3] - a[3])[0];
+  const h = x => Math.round(x / n * 0.85).toString(16).padStart(2, "0");
+  return "#" + h(r) + h(gg) + h(b);
+}
+function wireCover() {
+  photoPicker($("coverPick"), { multiple: false, icon: ICON.cover, title: "Take a photo of the front cover",
+    sub: "Straight on, in good light, with the title readable", onImages: async ([f]) => {
+    $("foundBox").innerHTML = "";
+    let shot; try { shot = await shrink(f, 1024); } catch (err) { return say("coverStatus", "That photo couldn't be opened.", true); }
+    const thumb = await shrink(f, 240).catch(() => null);
+    $("snap").innerHTML = `<img alt="Your photo" src="${shot.url}">`;
+    say("coverStatus", "Reading the cover…");
+    let j;
+    try { j = await askClaude('This is a photo of a book\'s front cover. Identify the book. Reply with JSON only: {"title": string, "author": string, "year": number or null}, using the title as printed (without any series name) and the author\'s full name. If there is no readable book cover in the photo, reply {"none": true}.', [shot.blob]); }
+    catch (err) { return say("coverStatus", claudeErr(err), true); }
+    if (!j || !j.title) return say("coverStatus", "That doesn't look like a book cover. Try again, straight on and closer.", true);
+    say("coverStatus", `That's “${j.title}”. Finding the edition…`);
+    let match = null;
+    try { match = (await searchBooks(`${j.title} ${j.author || ""}`, 5)).find(d => !d.guess) || null; } catch (err) {}
+    const info = match ? { ...match, title: match.title || j.title, author: match.author || j.author } : { title: j.title, author: j.author || "", year: j.year || "", themes: [] };
+    if (!info.cover && thumb) info.cover = thumb.url;   // their own photo, when the catalogue has no cover
+    try { info.color = coverColour(shot.canvas); } catch (err) {}
+    say("coverStatus", match ? "" : "Couldn't find the edition, so the details are what's on the cover.");
+    foundCard($("foundBox"), info);
+  } });
+}
+
+function wireSearch() {
+  const inp = $("searchIn"); setTimeout(() => inp.focus(), 350);
+  let found = [];
+  $("searchForm").addEventListener("submit", async e => {
+    e.preventDefault(); const q = inp.value.trim(); if (!q) return; inp.blur();
+    say("searchStatus", "Searching…"); $("results").innerHTML = ""; showResults();
+    try { found = await searchBooks(q); }
+    catch (err) { return say("searchStatus", "The search couldn't reach Open Library. Check your connection and try again.", true); }
+    say("searchStatus", !found.length ? "No books found. Try fewer words, or just the author's surname." : found[0].guess ? "Open Library couldn't be reached, so these are Claude's suggestions." : "");
+    $("results").innerHTML = found.map((b, i) => { const have = library.some(x => sameBook(x, b));
+      return `<div class="res"><div class="cover xs">${coverHtml(b)}</div><div><b>${esc(b.title)}</b><small>${esc(b.author)}${b.year ? " · " + esc(b.year) : ""}</small></div>
+        <button class="btn" type="button" data-add="${i}"${have ? " disabled" : ""}>${have ? "On shelf" : "Choose"}</button></div>`; }).join("");
+  });
+  // a chosen result opens on its own, with its covers and spines to pick from
+  const showResults = () => { $("picked").hidden = true; $("foundBox").innerHTML = ""; $("results").hidden = false; };
+  $("results").addEventListener("click", e => { const i = e.target.closest("[data-add]")?.dataset.add; if (i === undefined) return;
+    $("results").hidden = true; $("picked").hidden = false; foundCard($("foundBox"), found[+i]);
+    $("picked").scrollIntoView({ block: "start" }); });
+  $("backRes").addEventListener("click", showResults);
+}
+
+function wireManual() {
+  const f = $("manualForm"); let shelf = "to-read"; setTimeout(() => f.title.focus(), 350);
+  f.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("[data-status]"); if (!b) return;
+    shelf = b.dataset.status; for (const x of f.querySelectorAll("[data-status]")) x.setAttribute("aria-pressed", x === b); });
+  f.addEventListener("submit", e => { e.preventDefault(); const v = n => f[n].value.trim();
+    addBook(makeBook({ title: v("title"), author: v("author") || "Unknown author", pages: parseInt(v("pages")) || 0, year: parseInt(v("year")) || "" }, shelf)); });
+}
+
+// imports: Goodreads and StoryGraph CSV exports, and The Shelf's own JSON backup
+function parseCsv(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i+1] === "\n") i++; row.push(cur); cur = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+    else cur += c;
+  }
+  if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+const DNF_TAG = /^(dnf|did-?not-?finish|abandoned|gave-?up)$/i;
+const isIsbn = s => /^(97[89]\d{10}|\d{9}[\dX])$/.test(s);
+function importLibrary(name, text) {
+  let incoming = [];
+  text = text.replace(/^﻿/, "");
+  if (/\.json$/i.test(name) || /^\s*[{[]/.test(text)) {
+    const d = JSON.parse(text), list = Array.isArray(d) ? d : d.books;
+    if (!Array.isArray(list)) throw new Error("That file isn't a Shelf Life backup.");
+    incoming = list.filter(b => b && b.title).map(b => ({ ...b }));
+  } else {
+    const rows = parseCsv(text), head = (rows.shift() || []).map(h => h.trim()), col = n => head.indexOf(n);
+    const g = (r, n) => { const i = col(n); return i < 0 ? "" : (r[i] || "").trim(); };
+    const goodreads = col("Exclusive Shelf") >= 0 || col("Book Id") >= 0, storygraph = col("Read Status") >= 0;
+    if (col("Title") < 0) throw new Error("That file doesn't look like a Goodreads or StoryGraph export.");
+    for (const r of rows) {
+      const title = g(r, "Title").replace(/\s*\([^()]*#[\d.\-–]+\)\s*$/, ""); if (!title) continue;
+      if (goodreads) {
+        const gid = g(r, "Book Id"), isbn = cleanIsbn(g(r, "ISBN13")) || cleanIsbn(g(r, "ISBN"));
+        const raw = g(r, "Bookshelves").split(",").map(s => s.trim()).filter(Boolean), ex = g(r, "Exclusive Shelf");
+        const shelf = (DNF_TAG.test(ex) || raw.some(s => DNF_TAG.test(s))) ? "dnf" : STATUS_LONG[ex] ? ex : "read";
+        const notes = [g(r, "My Review"), g(r, "Private Notes")].filter(Boolean).join("\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "");
+        incoming.push({ gid, title, author: g(r, "Author"), isbn, pages: +g(r, "Number of Pages") || 0, year: +g(r, "Original Publication Year") || +g(r, "Year Published") || "",
+          myRating: +g(r, "My Rating") || 0, avgRating: +g(r, "Average Rating") || 0, shelf, dateRead: g(r, "Date Read"), dateAdded: g(r, "Date Added"),
+          themes: raw.filter(s => !STATUS_LONG[s] && !DNF_TAG.test(s)).map(s => s.replace(/-/g, " ")), notes });
+      } else {
+        const st = g(r, "Read Status").toLowerCase(), isbn = cleanIsbn(g(r, "ISBN/UID") || g(r, "ISBN"));
+        const shelf = { "read": "read", "currently-reading": "currently-reading", "to-read": "to-read", "did-not-finish": "dnf", "paused": "currently-reading" }[st] || (storygraph ? "to-read" : "read");
+        const tags = [g(r, "Tags"), g(r, "Moods")].join(",").split(",").map(s => s.trim()).filter(Boolean);
+        incoming.push({ title, author: g(r, "Authors") || g(r, "Author"), isbn: isIsbn(isbn) ? isbn : "", pages: +g(r, "Number of Pages") || 0, year: "",
+          myRating: Math.round(+g(r, "Star Rating") || +g(r, "My Rating") || 0), avgRating: 0, shelf,
+          dateRead: (g(r, "Last Date Read") || g(r, "Date Read")).replace(/-/g, "/"), dateAdded: g(r, "Date Added").replace(/-/g, "/"),
+          themes: tags.slice(0, 6), notes: g(r, "Review") });
+      }
+    }
+  }
+  library = library.filter(b => !b.sample);             // as in The Shelf: a real library replaces the samples
+  let added = 0, updated = 0;
+  for (const d of incoming) {
+    const old = library.find(b => (d.gid && b.gid === d.gid) || (d.isbn && b.isbn === d.isbn) || sameBook(b, d));
+    if (old) { for (const [k, v] of Object.entries(d)) if (v !== "" && v != null && !(Array.isArray(v) && !v.length) && k !== "id") old[k] = v; updated++; }
+    else {
+      const b = { avgRating: 0, notes: "", cover: "", color: "", themes: [], themesTried: false, ...d };
+      b.id = d.id && !library.some(x => x.id === d.id) ? d.id : d.gid ? "g" + d.gid : newId(b);
+      library.push(b); added++;
+    }
+  }
+  saveLib(); buildShelves();
+  return { added, updated };
+}
+function wireImport() {
+  $("importFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    say("importStatus", "Reading…");
+    try {
+      const r = importLibrary(f.name, await f.text());
+      if (!r.added && !r.updated) return say("importStatus", "No books found in that file.", true);
+      setPanel(null); if (shelved.length) goBay(shelved[0].bay);
+      toast(`Added ${r.added === 1 ? "1 book" : r.added + " books"}${r.updated ? `, updated ${r.updated}` : ""}.`);
+    } catch (err) { say("importStatus", err.message || "That file couldn't be read.", true); }
+  });
+}
+
+// Kindle: Claude reads every book in photos or screenshots of the Kindle library (and whether each shows as read or
+// part-read); the reader ticks the ones to add. Covers, pages and ISBNs are then looked up quietly in the background.
+const KINDLE_PROMPT = 'This is a photo or screenshot of a Kindle library (on a Kindle e-reader or in the Kindle app), showing books as a list or as a grid of covers. List every book you can identify in it. Reply with JSON only: {"books": [{"title": string, "author": string or null, "status": "read" | "reading" | "unread"}]}. Use each title as shown, without series names in brackets, and the author\'s full name; where a cover does not show the author, give the author only if you are sure who wrote it, else null. status is "read" if the book is marked Read or at 100%, "reading" if it shows partial progress (a percentage or a progress bar), otherwise "unread". Skip samples, dictionaries and user guides, and never invent a book you cannot see. If this is not a Kindle library, reply {"books": []}.';
+const norm = t => String(t || "").toLowerCase().replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+const sameTitle = (a, b) => norm(a.title) === norm(b.title) && (!a.author || !b.author || norm(a.author) === norm(b.author));
+function wireKindle() {
+  const found = [], list = $("kindleList");
+  const label = k => (STATUS.find(s => s[0] === k) || STATUS[2])[1];
+  function draw() {
+    const pick = found.filter(f => f.on && !f.have).length;
+    list.innerHTML = !found.length ? "" : `<p class="note pad0">Tick the books to add. Tap a status to change it.</p><div class="klist">${found.map((f, i) => `
+      <div class="krow${f.have ? " have" : ""}"><label class="kchk"><input type="checkbox" data-i="${i}"${f.on && !f.have ? " checked" : ""}${f.have ? " disabled" : ""}>
+        <span><b>${esc(f.title)}</b><small>${esc(f.author || "Author unknown")}${f.have ? " \u00b7 already on your shelves" : ""}</small></span></label>
+        ${f.have ? "" : `<button type="button" class="kst" data-st="${i}" aria-label="Status: ${label(f.shelf)}. Tap to change.">${label(f.shelf)}</button>`}</div>`).join("")}</div>
+      <div class="kadd"><button class="btn primary wide" type="button" id="kindleAdd"${pick ? "" : " disabled"}>Add ${pick === 1 ? "1 book" : pick + " books"}</button></div>`;
+  }
+  list.addEventListener("change", e => { const i = e.target.dataset.i; if (i === undefined) return; found[+i].on = e.target.checked; draw(); });
+  list.addEventListener("click", e => {
+    const st = e.target.closest("[data-st]");
+    if (st) { const f = found[+st.dataset.st], order = STATUS.map(s => s[0]); f.shelf = order[(order.indexOf(f.shelf) + 1) % order.length]; draw(); return; }
+    if (e.target.id !== "kindleAdd") return;
+    const added = found.filter(f => f.on && !f.have).map(f => { const b = makeBook({ title: f.title, author: f.author || "Unknown author" }, f.shelf); b.format = "kindle"; return b; });
+    if (!added.length) return;
+    library.push(...added); saveLib(); buildShelves(); setPanel(null);
+    const first = shelved.find(o => o.b.id === added[0].id); if (first) goBay(first.bay);
+    toast(`Added ${added.length === 1 ? "1 book" : added.length + " books"} from your Kindle.`);
+    enrich(added);
+  });
+  photoPicker($("kindlePick"), { multiple: true, icon: ICON.kindle, title: "Add photos or screenshots",
+    sub: "Of your library on your Kindle or in the Kindle app. List view reads best; add several to cover a long library.", onImages: async files => {
+    let fresh = 0, failed = 0;
+    for (const [i, f] of files.entries()) {
+      say("kindleStatus", `Reading ${files.length > 1 ? `photo ${i + 1} of ${files.length}` : "your photo"}\u2026 this can take up to a minute.`);
+      let shot; try { shot = await shrink(f, 1600, 0.85); } catch (err) { failed++; continue; }
+      let j; try { j = await askClaude(KINDLE_PROMPT, [shot.blob], "default"); }
+      catch (err) { if (err && (err.code === "not_granted" || err.code === "unavailable")) return say("kindleStatus", claudeErr(err), true); failed++; continue; }
+      for (const b of (j && Array.isArray(j.books) ? j.books : [])) {
+        if (!b || !b.title) continue;
+        const item = { title: String(b.title).trim(), author: String(b.author || "").trim(), on: true,
+          shelf: b.status === "read" ? "read" : b.status === "reading" ? "currently-reading" : "to-read" };
+        if (found.some(x => sameTitle(x, item))) continue;          // the same book in two overlapping screenshots
+        item.have = library.some(x => sameTitle(x, item));
+        found.push(item); if (!item.have) fresh++;
+      }
+      draw();
+    }
+    const n = found.length;
+    say("kindleStatus", !n ? "No books found. Try a sharper photo of the library screen, or a screenshot." :
+      `Found ${fresh === 1 ? "1 new book" : fresh + " new books"}${failed ? `; ${failed === 1 ? "one photo" : failed + " photos"} couldn't be read` : ""}. Add more photos to keep going.`, !n);
+  } });
+}
+// fill in covers, pages, years and ISBNs for books that came in with only a title and author
+async function enrich(books) {
+  const queue = [...books]; let changed = false;
+  async function worker() {
+    for (let b; (b = queue.shift());) {
+      let hit = null;
+      try { hit = (await searchBooks(`${b.title} ${b.author === "Unknown author" ? "" : b.author}`, 5)).find(d => !d.guess && norm(d.title).startsWith(norm(b.title).slice(0, 14))); }
+      catch (e) { queue.length = 0; return; }                      // the catalogue can't be reached: keep what we have
+      if (!hit) continue;
+      if (b.author === "Unknown author" && hit.author) b.author = hit.author;
+      if (!b.pages && hit.pages) b.pages = hit.pages;
+      if (!b.year && hit.year) b.year = hit.year;
+      if (!b.cover && hit.cover) b.cover = hit.cover;
+      if (!(b.themes || []).length && hit.themes) b.themes = hit.themes;
+      if (!b.isbn && hit.isbn && !library.some(x => x.isbn === hit.isbn)) b.isbn = hit.isbn;
+      changed = true;
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  if (!changed) return;
+  saveLib();
+  if (!lift) rebuildKeep(openBook ? openBook.b.id : null);       // pages change the spines' thickness
+}
+
+await Promise.all(library.filter(b => b.spineStyle === PHOTO).map(b => picReady(b.spineImg)));   // spine photos are drawn into the first build
+buildShelves();
+
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = aspect;
+  // portrait phones keep the 64° view the room was composed for; wider screens trade height for width
+  camera.fov = clamp(64 - (aspect - 0.6) * 14, 48, 64);
+  camera.updateProjectionMatrix();
+  const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+  yawLimit = Math.max(0.12, Math.min(0.49, THREE.MathUtils.degToRad(70) - hfov / 2));
+  if (openBook) bookView(openBook); else if (mode === "custom") aimSlot(activeSlot); else if (mode === "shelf") shelfView(bay);
+}
+addEventListener("resize", resize); resize();
+
+const hint = $("hint");
+let hintTimer = setTimeout(() => hint.classList.add("show"), 2600);
+function hideHint() { clearTimeout(hintTimer); hint.classList.remove("show"); }
+setTimeout(hideHint, 9000);
+
+const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), right = new THREE.Vector3();
+const clock = new THREE.Clock();
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+function frame() {
+  const t = clock.getElapsedTime(), now = performance.now();
+  const k = reduced ? 1 : 0.07;
+  yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k; zoom += (tZoom - zoom) * k;
+  camPos.lerp(tPos, reduced ? 1 : 0.075); base.lerp(tBase, reduced ? 1 : 0.075).normalize();
+  camera.position.copy(camPos);
+  if (Math.abs(camera.zoom - zoom) > 1e-4) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
+  // a breath of sway, as if you were standing quite still (less of it when looking closely)
+  const sw = reduced ? 0 : 1 / zoom * (mode === "shelf" ? 0.5 : 1);
+  const sy = Math.sin(t * 0.21) * 0.006 * sw, sp = Math.sin(t * 0.17 + 1.3) * 0.004 * sw;
+  dir.copy(base).applyAxisAngle(up, -(yaw + sy));
+  right.crossVectors(dir, up).normalize();
+  dir.applyAxisAngle(right, -(pitch + sp));
+  camera.lookAt(dir.add(camera.position));
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], u = Math.min(1, (now - p.t0) / 380), s = 0.9 + 0.1 * easeBack(u);
+    for (const m of pieces[p.key].meshes) m.scale.copy(m.userData.s0).multiplyScalar(s);
+    renderer.shadowMap.needsUpdate = true;
+    if (u >= 1) pops.splice(i, 1);
+  }
+  // books sliding out of / back into the shelf (towards the room: Blender +y is three.js -z)
+  for (const s of shelved) {
+    if (s.out === s.tOut && !s.moved) continue;
+    s.moved = false;
+    s.out += (s.tOut - s.out) * (reduced ? 1 : 0.16); if (Math.abs(s.tOut - s.out) < 1e-3) s.out = s.tOut;
+    const e = s.out * (2 - s.out);
+    if (!lift || lift.s !== s) setVerts(s, -0.1 * e, e);   // far enough out that its turned cover clears its neighbours
+  }
+  if (steam.visible) {
+    steam.quaternion.copy(camera.quaternion);
+    for (const m of steam.children) m.material.uniforms.uTime.value = reduced ? 0 : t;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+requestAnimationFrame(() => $("veil").classList.add("gone"));
+</script>

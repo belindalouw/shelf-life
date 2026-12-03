@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "shelf-life",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1"],
+      "port": 8766
+    },
+    {
+      "name": "shelf-life-capture",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["nook/capture.py", "8769"],
+      "port": 8769
+    }
+  ]
+}

@@ -1,0 +1,763 @@
+<meta charset="utf-8">
+<title>Lamplit Reading Nook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c08">
+<style>
+/* One full-bleed scene: the room is the page. Single dark look by design (dusk interior). */
+:root {
+  --night: #120c08;      /* the room's darkest shadow, shown while textures load */
+  --ember: #e9b872;      /* warm accent: active tab, chosen piece */
+  --parchment: #efe3cc;  /* text */
+  --muted: #b9a88d;      /* secondary text */
+  --glass: rgba(22, 14, 9, .78);
+  --hair: rgba(233, 184, 114, .18);
+  --tabbar: 64px;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--parchment); overflow: hidden; overscroll-behavior: none;
+  font-family: var(--font-ui); -webkit-tap-highlight-color: transparent; }
+#stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+/* soft lens vignette and a whisper of film grain, so the baked render reads like a photograph */
+.lens { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 46%, transparent 55%, rgba(10,6,3,.55) 100%); }
+.grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(4) infinite; }
+@keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} 100%{transform:translate(0,0)} }
+.veil { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--night);
+  transition: opacity 1.6s ease; pointer-events: none; }
+.veil.gone { opacity: 0; }
+.flame { width: 10px; height: 16px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff3d6, var(--ember) 55%, transparent 72%);
+  filter: blur(.4px) drop-shadow(0 0 12px var(--ember)); animation: flick 1.8s ease-in-out infinite; }
+@keyframes flick { 0%,100%{transform:scale(1) rotate(-2deg)} 50%{transform:scale(1.08,.94) rotate(2deg)} }
+.hint { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 18px + env(safe-area-inset-bottom, 0px)); text-align: center;
+  font: italic 500 15px/1.2 var(--font-display); letter-spacing: .04em; color: var(--parchment);
+  opacity: 0; transition: opacity 1.2s ease; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.hint.show { opacity: .62; }
+
+/* ---- tab bar */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; display: flex; justify-content: center; gap: 8px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); height: var(--tabbar); box-sizing: content-box;
+  background: linear-gradient(to top, rgba(14,9,6,.92), rgba(14,9,6,.74)); border-top: 1px solid var(--hair);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.tab { flex: 0 1 150px; display: grid; justify-items: center; align-content: center; gap: 3px; border: 0; border-radius: 14px;
+  background: none; color: var(--muted); font: 600 14px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; transition: color .25s, background .25s; }
+.tab svg { width: 24px; height: 24px; }
+.tab[aria-pressed="true"] { color: var(--ember); background: rgba(233,184,114,.07); }
+.tab:focus-visible, .chip:focus-visible, .card:focus-visible, .x:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+
+/* ---- customise sheet */
+.sheet { position: fixed; left: 0; right: 0; margin-inline: auto; max-width: 560px; z-index: 11;
+  bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom, 0px));
+  background: var(--glass); border: 1px solid var(--hair); border-bottom: 0; border-radius: 22px 22px 0 0;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -18px 40px rgba(0,0,0,.45);
+  padding: 10px 0 14px; transform: translateY(calc(100% + var(--tabbar) + 40px)); visibility: hidden;
+  transition: transform .42s cubic-bezier(.2,.8,.2,1), visibility 0s linear .42s; }
+.sheet.open { transform: none; visibility: visible; transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+.sheet .grip { width: 38px; height: 4px; border-radius: 2px; background: rgba(239,227,204,.22); margin: 0 auto 8px; }
+.sheet header { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; }
+.sheet h2 { margin: 0; font: italic 500 24px/1.1 var(--font-display); letter-spacing: .01em; }
+.x { border: 0; background: none; color: var(--muted); font: 600 13px/1 var(--font-ui); letter-spacing: .1em; text-transform: uppercase;
+  padding: 8px 2px; cursor: pointer; }
+.chips { display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; border-radius: 999px;
+  border: 1px solid rgba(239,227,204,.16); background: rgba(239,227,204,.04); color: var(--parchment);
+  font: 600 15px/1 var(--font-ui); cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.chip svg { width: 18px; height: 18px; opacity: .85; }
+.chip[aria-selected="true"] { border-color: var(--ember); background: rgba(233,184,114,.14); color: #f6dcae; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+.card { position: relative; display: grid; gap: 6px; padding: 8px 8px 12px; border-radius: 16px; text-align: left;
+  border: 1px solid rgba(239,227,204,.12); background: rgba(239,227,204,.035); color: var(--parchment); cursor: pointer;
+  transition: border-color .2s, background .2s, transform .15s; }
+.card:active { transform: scale(.98); }
+.card .art { aspect-ratio: 1 / 1; border-radius: 11px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 42%, #3a2a1d 0%, #1d140d 70%, #150e09 100%); }
+.card img { width: 92%; height: 92%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+.card .name { font: 600 17px/1.15 var(--font-ui); padding: 0 4px; }
+.card .sub { font: italic 500 14px/1.25 var(--font-display); color: var(--muted); padding: 0 4px; }
+.card[aria-checked="true"] { border-color: var(--ember); background: rgba(233,184,114,.10); }
+.card .tick { position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ember); color: #24160b; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.card .tick svg { width: 14px; height: 14px; }
+.card[aria-checked="true"] .tick { opacity: 1; transform: none; }
+@media (min-height: 760px) { .card .name { font-size: 18px; } }
+
+/* ---- shelf view: a quiet header, arrows to move along the bookcase */
+.shelfhud { position: fixed; inset: 0 0 auto 0; z-index: 11; display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 22px;
+  background: linear-gradient(to bottom, rgba(14,9,6,.78), rgba(14,9,6,0)); opacity: 0; visibility: hidden;
+  transition: opacity .35s, visibility 0s linear .35s; }
+.shelfhud.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+.back { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hair);
+  background: rgba(22,14,9,.6); color: var(--parchment); cursor: pointer; }
+.back svg { width: 20px; height: 20px; }
+.shelfhud h2 { margin: 0; font: italic 500 24px/1.05 var(--font-display); }
+.shelfhud p { margin: 2px 0 0; font: 600 12px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nudge { position: fixed; top: 46%; z-index: 11; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--hair); background: rgba(22,14,9,.55); color: var(--parchment); cursor: pointer;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: opacity .3s; }
+.nudge svg { width: 18px; height: 18px; }
+.nudge.on { opacity: .9; visibility: visible; }
+.nudge[disabled] { opacity: .25; cursor: default; }
+#prevBay { left: 10px; } #nextBay { right: 10px; }
+
+/* ---- a book, taken off the shelf */
+.bookcard .bk { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 4px 18px 4px; }
+.cover { width: 92px; aspect-ratio: 2 / 3; border-radius: 3px 6px 6px 3px; overflow: hidden; position: relative;
+  box-shadow: 0 10px 22px rgba(0,0,0,.5), inset 3px 0 0 rgba(0,0,0,.18); }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover .gen { position: absolute; inset: 0; display: grid; align-content: space-between; padding: 10px 8px; box-sizing: border-box;
+  font: 600 13px/1.15 var(--font-ui); text-align: center; }
+.cover .gen span { font: italic 500 11px/1.2 var(--font-display); opacity: .85; }
+.bk h3 { margin: 0; font: italic 500 23px/1.1 var(--font-display); }
+.bk .by { margin: 4px 0 8px; font: 600 15px/1.2 var(--font-ui); color: var(--muted); }
+.bk .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 600 13px/1 var(--font-ui); color: var(--muted); }
+.stars { color: var(--ember); letter-spacing: 2px; font-size: 14px; }
+.badge { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(233,184,114,.35); color: #f6dcae; font: 600 11px/1 var(--font-ui);
+  letter-spacing: .1em; text-transform: uppercase; }
+.themes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.themes span { padding: 5px 9px; border-radius: 999px; background: rgba(239,227,204,.06); border: 1px solid rgba(239,227,204,.12);
+  font: italic 500 13px/1 var(--font-display); color: var(--parchment); }
+@media (prefers-reduced-motion: reduce) { .grain, .flame { animation: none; } .sheet, .sheet.open { transition: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+
+<canvas id="stage" aria-label="A dark walnut reading nook at dusk: a built-in bookcase on the left, a Gothic tracery window on the right, an armchair and a side table with a lamp and a drink. Drag to look around."></canvas>
+<div class="lens"></div>
+<div class="grain"></div>
+<p class="hint" id="hint">drag to look around · tap the shelves for your books</p>
+
+<section class="sheet" id="sheet" aria-label="Customise the nook">
+  <div class="grip"></div>
+  <header><h2>Make it yours</h2><button class="x" id="done" type="button">Done</button></header>
+  <div class="chips" id="chips" role="tablist" aria-label="What to change"></div>
+  <div class="cards" id="cards" role="radiogroup"></div>
+</section>
+
+<header class="shelfhud" id="shelfhud">
+  <button class="back" id="back" type="button" aria-label="Back to the nook">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div><h2>Your shelves</h2><p id="shelfcount"></p></div>
+</header>
+<button class="nudge" id="prevBay" type="button" aria-label="Further along the bookcase">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="nudge" id="nextBay" type="button" aria-label="Back towards the window">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+
+<section class="sheet bookcard" id="bookcard" aria-label="Book" aria-live="polite">
+  <div class="grip"></div>
+  <header><h2 style="font-size:15px;font-style:normal;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)">From your shelf</h2>
+    <button class="x" id="putback" type="button">Put back</button></header>
+  <div id="bookbody"></div>
+</section>
+
+<nav class="tabbar" aria-label="Nook">
+  <button class="tab" id="tab-room" type="button" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M12 3.2V21M5 13h14"/><path d="M3 21h18"/></svg>
+    Nook</button>
+  <button class="tab" id="tab-shelf" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 4h3v16H4zM8.5 6h3v14h-3z"/><path d="M13.6 6.6l2.9-.8 3.7 13.4-2.9.8z"/><path d="M3 20.5h18"/></svg>
+    Shelves</button>
+  <button class="tab" id="tab-custom" type="button" aria-pressed="false" aria-controls="sheet">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5h7A3.5 3.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5a2 2 0 0 1 3.5 1.3V15h10v-2.2a2 2 0 1 1 3.5 1.3V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M6 19v1.5M18 19v1.5"/></svg>
+    Customise</button>
+</nav>
+<div class="veil" id="veil"><div class="flame"></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script id="room-glb" type="application/octet-stream">__GLB__</script>
+<script id="tex-walls" type="text/plain">__TEX_walls__</script>
+<script id="tex-bookcase" type="text/plain">__TEX_bookcase__</script>
+<script id="tex-floor" type="text/plain">__TEX_floor__</script>
+<script id="tex-ceiling" type="text/plain">__TEX_ceiling__</script>
+<script id="tex-sash" type="text/plain">__TEX_sash__</script>
+<script id="tex-sky" type="text/plain">__TEX_sky__</script>
+<script id="props-data" type="application/json">__PROPS__</script>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// ---- The room and every piece of furniture were modelled and lit in Blender (Cycles), their light baked into
+// textures. Blender axes (x, y, z-up) arrive here as (x, z, -y). The camera stands where a reader would.
+const CAM = new THREE.Vector3(2.75, 1.48, -2.75);
+const LOOK = new THREE.Vector3(0.0, 1.35, -0.68);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const B = (x, y, z) => new THREE.Vector3(x, z, -y);       // Blender point -> three.js
+
+const canvas = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;           // the bake already carries Blender's AgX grade
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;                // redrawn only when the furniture changes
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x120c08);
+const camera = new THREE.PerspectiveCamera(64, 1, 0.03, 40);
+camera.position.copy(CAM);
+
+// ---- assets
+const b64 = id => document.getElementById(id).textContent.trim();
+function bytes(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function loadTex(dataUrl, data = false) {
+  return new Promise((res, rej) => new THREE.TextureLoader().load(dataUrl, t => {
+    t.flipY = false; t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = aniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter; res(t);
+  }, undefined, rej));
+}
+const parseGlb = buf => new Promise((res, rej) => new GLTFLoader().parse(buf, "", res, rej));
+const P = JSON.parse(b64("props-data"));              // { manifest, files: { name: base64 } }
+const file = n => "data:image/webp;base64," + P.files[n];
+
+const ROOM = ["walls", "bookcase", "floor", "ceiling", "sash", "sky"];
+const RECEIVERS = ["walls", "bookcase", "floor"];
+const VARS = P.manifest.variants;
+const [room, props, roomTex, sunTex, propTex, propSun, propAo] = await Promise.all([
+  parseGlb(bytes(b64("room-glb")).buffer),
+  parseGlb(bytes(P.files["props.glb"]).buffer),
+  Promise.all(ROOM.map(n => loadTex("data:image/webp;base64," + b64("tex-" + n)))),
+  Promise.all(RECEIVERS.map(n => loadTex(file(n + "_sun.webp"), true))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + ".webp")))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + "_sun.webp"), true))),
+  Promise.all(VARS.map(v => loadTex(file(v.key + "_ao.webp"), true))),
+]);
+const byName = (names, list) => Object.fromEntries(names.map((n, i) => [n, list[i]]));
+const T = byName(ROOM, roomTex), TS = byName(RECEIVERS, sunTex);
+const keys = VARS.map(v => v.key);
+const PT = byName(keys, propTex), PS = byName(keys, propSun), PA = byName(keys, propAo);
+
+// ---- the low sun. Its light is already in every texture; this light only knows where furniture blocks it,
+// and each surface is darkened in proportion to how much of its light was direct sun (baked share, 0..1).
+const sd = P.manifest.sun, SUN = new THREE.Vector3(sd[0], sd[2], -sd[1]).normalize();
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+const aim = B(0.75, 0.9, 0.5);
+sun.position.copy(aim).addScaledVector(SUN, -7); sun.target.position.copy(aim);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -2.3, right: 2.3, top: 2.3, bottom: -2.3, near: 3, far: 12 });
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+scene.add(sun, sun.target);
+
+const SH = THREE.ShaderLib.shadow;
+function sunShadow(share) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([SH.uniforms, { share: { value: null } }]),
+    vertexShader: SH.vertexShader.replace("void main() {", "varying vec2 vUv2;\nvoid main() {\n\tvUv2 = uv;"),
+    fragmentShader: SH.fragmentShader
+      .replace("void main() {", "uniform sampler2D share; varying vec2 vUv2;\nvoid main() {")
+      .replace(/gl_FragColor = vec4\( color, opacity \* \( 1\.0 - getShadowMask\(\) \) \);/,
+        // remove the sun's share of the light (approximately, in display space)
+        "float s = texture2D(share, vUv2).r; gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - pow(1.0 - s * 0.93, 0.45)) * (1.0 - getShadowMask()));"),
+    lights: true, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+  });
+  m.uniforms.share.value = share; return m;
+}
+function overlay(mesh, mat, order = 1) {
+  const o = new THREE.Mesh(mesh.geometry, mat); o.renderOrder = order; o.receiveShadow = true; mesh.add(o); return o;
+}
+
+// ---- room
+const glassMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vW;
+    void main(){
+      float h = clamp((vW.y-0.55)/2.2, 0., 1.);
+      // a broad diagonal sheen, like the low sun catching old glass
+      float d = vW.y*0.9 + vW.z*1.6;
+      float sheen = smoothstep(0.30, 0.0, abs(fract(d*0.35+0.12)-0.5)) * 0.10;
+      vec3 col = mix(vec3(0.55,0.6,0.85), vec3(1.0, 0.72, 0.42), 0.6);
+      gl_FragColor = vec4(col, 0.035 + sheen + (1.-h)*0.03);
+    }`,
+});
+let bookcaseMesh = null;
+room.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const key = ROOM.find(n => o.name.startsWith(n));
+  if (key) {
+    o.material = new THREE.MeshBasicMaterial({ map: T[key] });
+    if (key === "bookcase") bookcaseMesh = o;
+    if (TS[key]) { o.geometry.computeVertexNormals(); overlay(o, sunShadow(TS[key])); }
+  } else if (o.name.startsWith("glass")) { o.material = glassMat; o.renderOrder = 2; }
+});
+scene.add(room.scene);
+
+// ---- furniture: every variant is in the scene; only the chosen one per slot is shown
+const contactMat = ao => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8,
+  uniforms: { ao: { value: ao } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform sampler2D ao; varying vec2 vUv;
+    void main(){ float r = texture2D(ao, vUv).r;
+      float edge = smoothstep(0.0, 0.14, min(min(vUv.x, 1.0-vUv.x), min(vUv.y, 1.0-vUv.y)));
+      gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - pow(r, 0.45)) * edge * 0.95); }`,
+});
+const cupGlass = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying vec3 vV;
+    void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vV;
+    void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+      vec3 c = mix(vec3(1.0, 0.84, 0.62), vec3(1.0, 0.97, 0.92), f);
+      gl_FragColor = vec4(c, 0.05 + 0.6*f); }`,
+});
+const pieces = {};                                     // key -> { slot, meshes: [...] }
+for (const v of VARS) pieces[v.key] = { ...v, meshes: [] };
+props.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const m = /^(p|fx|d)_(.+?)(\.\d+)?$/.exec(o.name); if (!m || !pieces[m[2]]) return;
+  const [, kind, key] = m, piece = pieces[key];
+  if (kind !== "d") o.geometry.computeVertexNormals();     // normals aren't shipped; shadows and glass need them
+  if (kind === "p") {
+    o.material = new THREE.MeshBasicMaterial({ map: PT[key] });
+    o.castShadow = true; o.userData.slot = piece.slot; overlay(o, sunShadow(PS[key]), 2);
+  } else if (kind === "fx") { o.material = cupGlass; o.renderOrder = 4; }
+  else { o.material = contactMat(PA[key]); o.renderOrder = 3; }
+  o.userData.s0 = o.scale.clone(); piece.meshes.push(o);
+});
+scene.add(props.scene);
+
+// steam over the coffee: a few soft ribbons that turn to face you
+const steam = new THREE.Group(); steam.position.copy(B(0.50, 1.30, 0.665 + 0.10));
+const steamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uSeed: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime; uniform float uSeed; varying vec2 vUv;
+    void main(){
+      float y = vUv.y, t = uTime*0.9 + uSeed*7.0;
+      float x = vUv.x - 0.5 + sin(y*5.5 - t*1.3 + uSeed*3.0)*0.16*y + sin(y*11.0 - t*2.1)*0.04*y;
+      float w = 0.07 + 0.22*y;
+      float a = smoothstep(1.0, 0.0, abs(x)/w) * smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.35, y);
+      a *= 0.55 + 0.45*sin(y*16.0 - t*2.6 + sin(vUv.x*8.0 + t));
+      gl_FragColor = vec4(vec3(1.0, 0.94, 0.86), a * 0.16);
+    }`,
+});
+for (let i = 0; i < 3; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.2).translate(0, 0.1, 0), steamMat.clone());
+  m.material.uniforms.uSeed.value = i * 0.37; m.position.x = (i - 1) * 0.008; m.renderOrder = 5; steam.add(m);
+}
+scene.add(steam);
+
+// ---- choices
+const SLOTS = [
+  { id: "chair", label: "Chair", focus: B(0.80, 0.96, 0.50), zoom: 1.0,
+    icon: '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><path d="M4.5 11.5a1.6 1.6 0 0 1 3 .8V14h9v-1.7a1.6 1.6 0 1 1 3-.8V16a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4.5 16z"/><path d="M7 17.5V20M17 17.5V20"/>' },
+  { id: "table", label: "Side table", focus: B(0.38, 1.40, 0.45), zoom: 1.05,
+    icon: '<path d="M4 7h16"/><path d="M6 7l-1 13M18 7l1 13"/><path d="M5.6 14h12.8"/>' },
+  { id: "lamp", label: "Lamp", focus: B(0.30, 1.48, 0.95), zoom: 1.25,
+    icon: '<path d="M8 4h8l3 7H5z"/><path d="M12 11v7"/><path d="M8 20h8"/>' },
+  { id: "mug", label: "Cup", focus: B(0.50, 1.30, 0.72), zoom: 1.6,
+    icon: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>' },
+];
+const SUBS = {
+  chair_boucle: "Soft cream loops, rounded and deep", chair_leather: "Dark, worn brown with a buttoned back",
+  table_rickety: "Weathered oak, one leg propped on a fold of paper", table_ornate: "Mahogany pedestal with a gilt piecrust edge",
+  lamp_banker: "Brass with an emerald glass shade", lamp_jar: "Oxblood glaze under pleated linen",
+  mug_coffee: "Speckled stoneware, still steaming", mug_tea: "Amber brew, the tag over the rim",
+};
+const DEFAULTS = { chair: "chair_boucle", table: "table_rickety", lamp: "lamp_banker", mug: "mug_coffee" };
+const STORE = "shelflife.nook.decor.v1";
+let chosen = { ...DEFAULTS };
+try { Object.assign(chosen, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch (e) {}
+for (const s of SLOTS) if (!pieces[chosen[s.id]] || pieces[chosen[s.id]].slot !== s.id) chosen[s.id] = DEFAULTS[s.id];
+
+const pops = [];                                       // pieces scaling in after a swap
+function show(slot, key, animate) {
+  for (const p of Object.values(pieces)) if (p.slot === slot) for (const m of p.meshes) m.visible = p.key === key;
+  if (slot === "mug") steam.visible = key === "mug_coffee";
+  if (animate && !reduced) pops.push({ key, t0: performance.now() });
+  renderer.shadowMap.needsUpdate = true;
+}
+for (const s of SLOTS) show(s.id, chosen[s.id], false);
+function choose(slot, key) {
+  if (chosen[slot] === key) return;
+  chosen[slot] = key; show(slot, key, true);
+  try { localStorage.setItem(STORE, JSON.stringify(chosen)); } catch (e) {}
+  renderCards();
+}
+
+// ---- customise sheet
+const $ = id => document.getElementById(id);
+const sheet = $("sheet"), chips = $("chips"), cards = $("cards"), bookcard = $("bookcard");
+const tabs = { room: $("tab-room"), shelf: $("tab-shelf"), custom: $("tab-custom") };
+let activeSlot = "chair";
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+chips.innerHTML = SLOTS.map(s => `<button class="chip" role="tab" type="button" data-slot="${s.id}" aria-selected="false">${svg(s.icon)}${s.label}</button>`).join("");
+chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) selectSlot(b.dataset.slot); });
+function renderCards() {
+  cards.innerHTML = VARS.filter(v => v.slot === activeSlot).map(v => `
+    <button class="card" role="radio" type="button" data-key="${v.key}" aria-checked="${chosen[v.slot] === v.key}">
+      <span class="art"><img alt="" src="${file(v.key + "_thumb.webp")}"></span>
+      <span class="name">${v.label}</span><span class="sub">${SUBS[v.key] || ""}</span>
+      <span class="tick">${svg('<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.4"/>')}</span>
+    </button>`).join("");
+}
+cards.addEventListener("click", e => { const b = e.target.closest(".card"); if (b) choose(activeSlot, b.dataset.key); });
+function selectSlot(id) {
+  activeSlot = id;
+  for (const c of chips.children) c.setAttribute("aria-selected", c.dataset.slot === id);
+  renderCards(); if (mode === "custom") aimSlot(id);
+}
+
+// ---- the reader's books, standing on the shelves. They come from The Shelf app's own storage (same keys and
+// cloth colours), so the nook shows the same library; until there is one, its sample books.
+const LIB_KEY = "shelflife.v1";
+const CLOTH = ["#7b2d26","#1f4e5f","#3a5a40","#b08d57","#2b2d42","#8d5524","#5e3c58","#c9ada7","#264653","#a44a3f","#e0c097","#44633f","#6b705c","#3d405b","#9a8c98","#d4a373"];
+const SAMPLE_BOOKS = [
+ ["The Hobbit","J.R.R. Tolkien","9780547928227",300,1937,5,"read",["Fantasy","Adventure","Quests"]],
+ ["Pride and Prejudice","Jane Austen","9780141439518",480,1813,4,"read",["Classics","Romance","Class and society"]],
+ ["Nineteen Eighty-Four","George Orwell","9780451524935",328,1949,5,"read",["Dystopia","Surveillance","Totalitarianism"]],
+ ["To Kill a Mockingbird","Harper Lee","9780061120084",336,1960,5,"read",["Justice","Race","Coming of age"]],
+ ["The Great Gatsby","F. Scott Fitzgerald","9780743273565",180,1925,3,"read",["Jazz Age","Wealth","The American dream"]],
+ ["Dune","Frank Herbert","9780441172719",896,1965,0,"currently-reading",["Science fiction","Ecology","Power"]],
+ ["The Handmaid's Tale","Margaret Atwood","9780385490818",311,1985,4,"read",["Dystopia","Feminism","Control"]],
+ ["Beloved","Toni Morrison","9781400033416",324,1987,0,"to-read",["Memory","Slavery","Motherhood"]],
+ ["The Road","Cormac McCarthy","9780307387899",287,2006,4,"read",["Post-apocalyptic","Fathers and sons","Survival"]],
+ ["Circe","Madeline Miller","9780316556347",393,2018,5,"read",["Greek mythology","Witchcraft","Exile"]],
+ ["Born a Crime","Trevor Noah","9780399588174",304,2016,5,"read",["Memoir","South Africa","Apartheid"]],
+ ["Disgrace","J.M. Coetzee","9780140296402",220,1999,0,"to-read",["South Africa","Shame","Post-apartheid"]],
+ ["Life of Pi","Yann Martel","9780156027328",326,2001,3,"read",["Survival","Faith","Storytelling"]],
+ ["The Book Thief","Markus Zusak","9780375842207",552,2005,4,"read",["World War II","Death","The power of words"]]
+];
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const colorOf = b => b.color || CLOTH[hash(b.title + b.author) % CLOTH.length];
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = n >> 8 & 255, bl = n & 255; return (0.299*r + 0.587*g + 0.114*bl) > 150 ? "#1c1a17" : "#f3ead8"; }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let library = [];
+try { const d = JSON.parse(localStorage.getItem(LIB_KEY)); if (d && Array.isArray(d.books)) library = d.books.filter(b => b && b.title); } catch (e) {}
+if (!library.length) library = SAMPLE_BOOKS.map(([title, author, isbn, pages, year, myRating, shelf, themes], i) =>
+  ({ id: "s" + i, title, author, isbn, pages, year, myRating, shelf, themes, sample: true }));
+
+// shelf geometry, from the Blender model (metres, Blender axes)
+const BAY_W = (2.8 - 4*0.05)/3, BAYS = [0, 1, 2].map(i => { const x0 = i*(0.05 + BAY_W) + 0.05; return { x0, x1: x0 + BAY_W }; });
+const LEVELS = [1.55, 1.21, 1.89, 2.23], CLEAR = { 1.21: 0.30, 1.55: 0.30, 1.89: 0.30, 2.23: 0.2 };
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+const rows = []; for (const bay of [0, 1, 2]) for (const z of LEVELS) rows.push({ bay, z, books: [], end: BAYS[bay].x1 - 0.03 - (0.07 + rnd()*0.12) });
+// a small library is spread over the eye-level shelves rather than packed onto one
+const perRow = Math.max(5, Math.ceil(library.length / 8));
+let ri = 0;
+for (const b of library) {
+  const pages = Math.max(60, +b.pages || 300), hh = hash(b.title + (b.author || ""));
+  const t = THREE.MathUtils.clamp(0.012 + pages*0.00006, 0.013, 0.062);
+  let row;
+  while ((row = rows[ri])) {
+    const x = row.books.length ? row.books[row.books.length-1].x + row.books[row.books.length-1].t + 0.0015 + rnd()*0.002 : BAYS[row.bay].x0 + 0.018;
+    if (x + t <= row.end && row.books.length < perRow) { row.next = x; break; }
+    ri++;
+  }
+  if (!row) break;                                       // more books than shelf room: the rest stay in The Shelf
+  const h = Math.min(0.183 + (hh % 1000)/1000*0.05 + (pages > 600 ? 0.016 : 0), CLEAR[row.z] - 0.022);
+  row.books.push({ b, x: row.next, t, h, d: Math.min(h*0.68, 0.23), y: 0.303 - rnd()*0.012, z: row.z, bay: row.bay, lean: 0 });
+}
+// the last book in a row with room to spare leans against its neighbours
+for (const row of rows) {
+  const n = row.books.length; if (n < 3) continue;
+  const last = row.books[n-1], prev = row.books[n-2], th = THREE.MathUtils.degToRad(11 + rnd()*7);
+  if (BAYS[row.bay].x1 - 0.02 - (prev.x + prev.t) > last.h*Math.sin(th) + last.t + 0.01) { last.lean = th; last.x = prev.x + prev.t + last.h*Math.sin(th) + 0.002; }
+}
+const shelved = rows.flatMap(r => r.books);
+
+// spines: drawn into canvas atlases (one cell per book, sized to the spine's proportions)
+await Promise.race([document.fonts.load('600 40px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+const AW = 2048, AH = 2048, CELL_H = 512, atlases = [];
+function newAtlas() { const c = document.createElement("canvas"); c.width = AW; c.height = AH; const a = { c, g: c.getContext("2d"), x: 0, y: 0, books: [] }; atlases.push(a); return a; }
+let at = newAtlas();
+function drawSpine(g, x, y, w, h, b) {
+  const col = colorOf(b), ink = b.ink || inkOn(col), hh = hash(b.title + "spine"), gilt = "#d6b26a";
+  g.fillStyle = col; g.fillRect(x, y, w, h);
+  for (let i = 0; i < w*h/60; i++) { g.fillStyle = (i & 1) ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.06)"; g.fillRect(x + Math.random()*w, y + Math.random()*h, 1.5, 1.5); }
+  const gr = g.createLinearGradient(x, 0, x + w, 0);
+  gr.addColorStop(0, "rgba(0,0,0,.32)"); gr.addColorStop(.25, "rgba(255,255,255,.05)"); gr.addColorStop(.6, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.35)");
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  const style = hh % 3, dark = ink !== "#1c1a17";
+  const accent = style === 2 ? ink : (dark ? gilt : "#3a2a1a");
+  if (style !== 2) {                                     // banded spines: rules near the head and tail
+    g.fillStyle = accent; for (const yy of [0.07, 0.085, 0.915, 0.93]) g.fillRect(x + 2, y + h*yy, w - 4, Math.max(2, h*0.006));
+  }
+  let panel = null;
+  if (style === 1 && w > 34) {                           // a dark title label with a gilt edge
+    panel = [x + w*0.14, y + h*0.16, w*0.72, h*0.5];
+    g.fillStyle = "rgba(20,12,8,.82)"; g.fillRect(...panel); g.strokeStyle = gilt; g.lineWidth = 2; g.strokeRect(...panel);
+  }
+  g.save(); g.translate(x + w/2, y + h*(style === 1 ? 0.18 : 0.13)); g.rotate(Math.PI/2);
+  const title = b.title.replace(/\s*\(.*?\)\s*$/, ""), avail = h*(style === 1 ? 0.46 : 0.58);
+  let fs = Math.min(w*0.56, 44); g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`;
+  while (g.measureText(title).width > avail && fs > Math.min(w*0.42, 30)) { fs -= 1; g.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`; }
+  let tt = title;                                      // too long: shorten to whole characters and end with an ellipsis
+  if (g.measureText(tt).width > avail) { let n = title.length; while (n > 3 && g.measureText(title.slice(0, n).trimEnd() + "…").width > avail) n--;
+    tt = title.slice(0, n).trimEnd() + "…"; }
+  g.fillStyle = style === 1 ? gilt : ink; g.textBaseline = "middle"; g.fillText(tt, 0, 1);
+  g.restore();
+  const last = (b.author || "").split(/\s+/).pop() || "";
+  if (last && w > 22) {
+    g.save(); g.translate(x + w/2, y + h*0.86); g.rotate(Math.PI/2);
+    const fa = Math.min(w*0.36, 22); g.font = `600 ${fa}px "Cormorant Garamond", Georgia, serif`;
+    g.fillStyle = style === 1 ? gilt : ink; g.globalAlpha = .82; g.textAlign = "right"; g.textBaseline = "middle";
+    g.fillText(last.toUpperCase(), 0, 0); g.restore();
+  }
+}
+for (const s of shelved) {
+  const w = THREE.MathUtils.clamp(Math.round(CELL_H*s.t/s.h), 22, 220);
+  if (at.x + w > AW) { at.x = 0; at.y += CELL_H; }
+  if (at.y + CELL_H > AH) at = newAtlas();
+  drawSpine(at.g, at.x, at.y, w, CELL_H, s.b);
+  s.cell = [at.x/AW, 1 - (at.y + CELL_H)/AH, (at.x + w)/AW, 1 - at.y/AH]; s.atlas = at;
+  at.books.push(s); at.x += w + 2;
+}
+
+const shelfLight = await loadTex(file("shelf_light.webp"), true); shelfLight.flipY = true; shelfLight.needsUpdate = true;
+const PAGE = new THREE.Color("#e6d8b8");
+const bookMeshes = [];
+for (const a of atlases) {
+  const tex = new THREE.CanvasTexture(a.c); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = aniso;
+  const n = a.books.length, pos = new Float32Array(n*24*3), uv = new Float32Array(n*24*2), col = new Float32Array(n*24*3), sh = new Float32Array(n*24), idx = [];
+  a.books.forEach((s, i) => {
+    const c = new THREE.Color(colorOf(s.b)), cs = [c.r, c.g, c.b];
+    const yb = s.y - s.d;                                // Blender: spine faces +y (the room), z is up
+    // corners in the book's frame (x across the spine, y depth, z up), leaning about the bottom-left edge
+    const P = (u, v, w) => { const lx = u*s.t, lz = w*s.h, cl = Math.cos(s.lean), sl = Math.sin(s.lean);
+      return B(s.x + lx*cl - lz*sl, v ? s.y : yb, s.z + lx*sl + lz*cl); };
+    const faces = [   // [corner list (u, front?, w)], shade, uses atlas?, colour
+      [[[1,1,0],[0,1,0],[0,1,1],[1,1,1]], 1.0, true, cs],                     // spine
+      [[[0,1,1],[0,0,1],[1,0,1],[1,1,1]], 0.9, false, [PAGE.r, PAGE.g, PAGE.b]],  // top: page block
+      [[[0,0,0],[0,1,0],[1,1,0],[1,0,0]], 0.12, false, cs],                   // underside, in shadow
+      [[[0,0,0],[0,0,1],[0,1,1],[0,1,0]], 0.62, false, cs],                   // covers
+      [[[1,1,0],[1,1,1],[1,0,1],[1,0,0]], 0.62, false, cs],
+      [[[1,0,0],[1,0,1],[0,0,1],[0,0,0]], 0.4, false, cs],
+    ];
+    faces.forEach(([cs4, shade, atlasFace, fc], f) => {
+      const base = (i*6 + f)*4;
+      cs4.forEach(([u, v, w], k) => {
+        const p = P(u, v, w); pos.set([p.x, p.y, p.z], (base + k)*3);
+        if (atlasFace) uv.set([k === 0 || k === 3 ? s.cell[0] : s.cell[2], k < 2 ? s.cell[1] : s.cell[3]], (base + k)*2);
+        else uv.set([-1, -1], (base + k)*2);
+        col.set(fc, (base + k)*3); sh[base + k] = shade;
+      });
+      idx.push(base, base+1, base+2, base, base+2, base+3);
+    });
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute("bcol", new THREE.BufferAttribute(col, 3)); geo.setAttribute("shade", new THREE.BufferAttribute(sh, 1));
+  geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { atlas: { value: tex }, light: { value: shelfLight } },
+    vertexShader: `attribute vec3 bcol; attribute float shade; varying vec2 vUv; varying vec3 vCol; varying float vShade; varying vec3 vW;
+      void main(){ vUv = uv; vCol = bcol; vShade = shade; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D atlas; uniform sampler2D light; varying vec2 vUv; varying vec3 vCol; varying float vShade; varying vec3 vW;
+      vec3 lin(vec3 c){ return pow(max(c, 0.0), vec3(2.2)); }
+      void main(){
+        vec3 base = vUv.x >= 0.0 ? texture2D(atlas, vUv).rgb : vCol;
+        // the light a grey card received at this spot on the shelves, in the baked room (card albedo 0.4)
+        vec3 L = lin(texture2D(light, clamp(vec2(vW.x/2.8, (vW.y - 0.80)/1.70), 0.002, 0.998)).rgb) / 0.4;
+        vec3 c = lin(base) * L * vShade * 0.72;
+        c = mix(c, 0.6 + 0.4*(1.0 - exp(-(c - 0.6)/0.4)), step(0.6, c));      // a soft shoulder, like the bake's
+        gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.userData.books = a.books;
+  a.books.forEach((s, i) => { s.mesh = mesh; s.vi = i*24; s.rest = pos.slice(i*72, i*72 + 72); s.out = 0; s.tOut = 0; });
+  scene.add(mesh); bookMeshes.push(mesh);
+}
+renderer.shadowMap.needsUpdate = true;
+const shelfCount = library.length === 1 ? "1 book" : `${library.length} books`;
+$("shelfcount").textContent = shelved.length < library.length ? `${shelved.length} of ${shelfCount} on the shelves` : shelfCount;
+
+
+// ---- modes: the room, the shelves (zoomed on one section of the bookcase), customising
+let mode = "room", bay = 0, openBook = null;
+const hud = $("shelfhud"), prevBay = $("prevBay"), nextBay = $("nextBay");
+function setMode(m) {
+  if (m !== "shelf") closeBook(true);
+  mode = m;
+  sheet.classList.toggle("open", m === "custom");
+  hud.classList.toggle("on", m === "shelf"); prevBay.classList.toggle("on", m === "shelf"); nextBay.classList.toggle("on", m === "shelf");
+  for (const [k, el] of Object.entries(tabs)) el.setAttribute("aria-pressed", k === m);
+  hideHint();
+  if (m === "custom") aimSlot(activeSlot);
+  else if (m === "shelf") aimBay(bay);
+  else { tYaw = 0; tPitch = 0; tZoom = 1; }
+}
+tabs.room.addEventListener("click", () => setMode("room"));
+tabs.shelf.addEventListener("click", () => setMode(mode === "shelf" ? "room" : "shelf"));
+tabs.custom.addEventListener("click", () => setMode(mode === "custom" ? "room" : "custom"));
+$("done").addEventListener("click", () => setMode("room"));
+$("back").addEventListener("click", () => setMode("room"));
+prevBay.addEventListener("click", () => goBay(bay + 1));
+nextBay.addEventListener("click", () => goBay(bay - 1));
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (openBook) closeBook(); else setMode("room"); }
+  if (mode === "shelf" && e.key === "ArrowLeft") goBay(bay + 1);
+  if (mode === "shelf" && e.key === "ArrowRight") goBay(bay - 1);
+});
+function goBay(i) { i = THREE.MathUtils.clamp(i, 0, 2); closeBook(true); bay = i; aimBay(i); updateNudges(); }
+function updateNudges() { prevBay.disabled = bay >= 2; nextBay.disabled = bay <= 0; }
+updateNudges();
+selectSlot("chair");
+
+// ---- a book off the shelf: it slides out towards you and its card rises
+const STARS = n => "★".repeat(n) + "☆".repeat(5 - n);
+const SHELF_NAME = { "read": "Read", "currently-reading": "Reading now", "to-read": "Want to read" };
+function coverHtml(b) {
+  const c = colorOf(b), gen = `<div class="gen" style="background:${c};color:${b.ink || inkOn(c)}"><b>${esc(b.title)}</b><span>${esc(b.author)}</span></div>`;
+  const u = b.cover || (b.isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(b.isbn)}-M.jpg?default=false` : "");
+  return u ? `${gen}<img alt="Cover of ${esc(b.title)}" src="${esc(u)}" onerror="this.remove()" style="position:relative">` : gen;
+}
+function showBook(s) {
+  if (openBook && openBook !== s) openBook.tOut = 0;
+  openBook = s; s.tOut = 1;
+  const b = s.b, r = Math.max(0, Math.min(5, Math.round(+b.myRating || 0)));
+  const meta = [b.year && esc(b.year), b.pages && `${esc(b.pages)} pages`].filter(Boolean).join(" · ");
+  $("bookbody").innerHTML = `<div class="bk"><div class="cover">${coverHtml(b)}</div><div>
+    <h3>${esc(b.title)}</h3><p class="by">${esc(b.author)}</p>
+    <div class="meta">${r ? `<span class="stars" aria-label="${r} of 5 stars">${STARS(r)}</span>` : ""}
+      ${SHELF_NAME[b.shelf] ? `<span class="badge">${SHELF_NAME[b.shelf]}</span>` : ""}${meta ? `<span>${meta}</span>` : ""}</div>
+    ${(b.themes || []).length ? `<div class="themes">${b.themes.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+  </div></div>`;
+  bookcard.classList.add("open"); prevBay.classList.remove("on"); nextBay.classList.remove("on");
+  aimAt(B(s.x + s.t/2, s.y, s.z + s.h*0.55), Math.min(bayZoom(s.bay)*1.5, 5), bookcard);
+}
+function closeBook(quiet) {
+  if (!openBook) return;
+  openBook.tOut = 0; openBook = null; bookcard.classList.remove("open");
+  if (!quiet && mode === "shelf") { prevBay.classList.add("on"); nextBay.classList.add("on"); aimBay(bay); }
+}
+$("putback").addEventListener("click", () => closeBook());
+
+// ---- aiming the view. The reader never moves, only turns and narrows their gaze (zoom), and anything a panel
+// covers is kept clear: the target sits in the space above it.
+const base = new THREE.Vector3().subVectors(LOOK, CAM).normalize();
+let yaw = 0, pitch = 0, zoom = 1, tYaw = 0, tPitch = 0, tZoom = 1, yawLimit = 0.45, dragging = null;
+const pitchLimit = () => mode === "room" ? 0.2 : 0.55;
+function restingTop(el) { return (innerHeight - parseFloat(getComputedStyle(el).bottom) - el.offsetHeight) / innerHeight; }
+function aimAt(p, z, cover, place = 0.55) {
+  const d = p.clone().sub(CAM).normalize(), half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const ndcY = cover ? 1 - 2 * Math.max(0.2, restingTop(cover)) * place : 0;
+  tZoom = z;
+  tYaw = Math.atan2(base.x, base.z) - Math.atan2(d.x, d.z); tYaw = Math.atan2(Math.sin(tYaw), Math.cos(tYaw));
+  tPitch = THREE.MathUtils.clamp(Math.asin(base.y) - Math.asin(d.y) + Math.atan(ndcY * Math.tan(half) / z), -0.55, 0.55);
+}
+function aimSlot(id) { const s = SLOTS.find(x => x.id === id); aimAt(s.focus, s.zoom, sheet, 0.58); }
+const bayCentre = i => B((BAYS[i].x0 + BAYS[i].x1) / 2, 0.30, 1.76);
+function bayZoom(i) {
+  const c = bayCentre(i), v = c.clone().sub(CAM), dist = v.length(); v.normalize();
+  const halfH = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect), halfV = THREE.MathUtils.degToRad(camera.fov / 2);
+  const zw = Math.tan(halfH) / Math.tan(Math.atan(BAY_W * 1.08 * Math.sqrt(1 - v.x * v.x) / 2 / dist));
+  const zh = Math.tan(halfV) / Math.tan(Math.atan(0.84 / dist));                 // the shelves are ~1.4 m tall, plus room for the header
+  return THREE.MathUtils.clamp(Math.min(zw, zh), 1, 4);
+}
+function aimBay(i) { aimAt(bayCentre(i), bayZoom(i), null); }
+
+// ---- touch: drag to look; a tap picks what is under the finger
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+canvas.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch, t: performance.now() }; canvas.setPointerCapture(e.pointerId); hideHint(); });
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const k = 1.6 / Math.max(innerWidth, innerHeight) / zoom, lim = mode === "room" ? yawLimit : 1.2;
+  tYaw = THREE.MathUtils.clamp(dragging.yaw + (e.clientX - dragging.x) * k, -lim, lim);
+  tPitch = THREE.MathUtils.clamp(dragging.pitch + (e.clientY - dragging.y) * k, -pitchLimit(), pitchLimit());
+});
+canvas.addEventListener("pointerup", e => {
+  if (!dragging) return;
+  const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y, quick = performance.now() - dragging.t < 500;
+  dragging = null;
+  if (Math.hypot(dx, dy) < 8 && quick) return tap(e);
+  if (mode === "shelf" && !openBook && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) goBay(bay + (dx > 0 ? 1 : -1));
+  else if (mode === "shelf" && !openBook) aimBay(bay);
+});
+canvas.addEventListener("pointercancel", () => { dragging = null; });
+function tap(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const furniture = Object.values(pieces).flatMap(p => p.meshes).filter(m => m.visible && m.userData.slot);
+  const hit = ray.intersectObjects([bookcaseMesh, ...bookMeshes, ...furniture].filter(Boolean), false)[0];
+  if (!hit) { if (openBook) closeBook(); return; }
+  if (hit.object.userData.books) {
+    const s = hit.object.userData.books[Math.floor(hit.faceIndex / 12)];
+    if (mode !== "shelf") { bay = s.bay; updateNudges(); setMode("shelf"); }
+    if (openBook === s) closeBook(); else showBook(s);
+  } else if (hit.object === bookcaseMesh) {
+    if (openBook) return closeBook();
+    const i = THREE.MathUtils.clamp(Math.floor((hit.point.x - 0.025) / (BAY_W + 0.05)), 0, 2);
+    if (mode !== "shelf") { bay = i; updateNudges(); setMode("shelf"); } else if (i !== bay) goBay(i);
+  } else if (hit.object.userData.slot && mode !== "shelf") {
+    activeSlot = hit.object.userData.slot; selectSlot(activeSlot); setMode("custom");
+  }
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = aspect;
+  // portrait phones keep the 64° view the room was composed for; wider screens trade height for width
+  camera.fov = THREE.MathUtils.clamp(64 - (aspect - 0.6) * 14, 48, 64);
+  camera.updateProjectionMatrix();
+  const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+  yawLimit = Math.max(0.12, Math.min(0.49, THREE.MathUtils.degToRad(70) - hfov / 2));
+  if (openBook) showBook(openBook); else if (mode === "custom") aimSlot(activeSlot); else if (mode === "shelf") aimBay(bay);
+}
+addEventListener("resize", resize); resize();
+
+const hint = $("hint");
+let hintTimer = setTimeout(() => hint.classList.add("show"), 2600);
+function hideHint() { clearTimeout(hintTimer); hint.classList.remove("show"); }
+setTimeout(hideHint, 9000);
+
+const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), right = new THREE.Vector3(), pull = new THREE.Vector3();
+const clock = new THREE.Clock();
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+function frame() {
+  const t = clock.getElapsedTime(), now = performance.now();
+  const k = reduced ? 1 : 0.07;
+  yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k; zoom += (tZoom - zoom) * k;
+  if (Math.abs(camera.zoom - zoom) > 1e-4) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
+  // a breath of sway, as if you were standing quite still (less of it when looking closely)
+  const sw = reduced ? 0 : 1 / zoom;
+  const sy = Math.sin(t * 0.21) * 0.006 * sw, sp = Math.sin(t * 0.17 + 1.3) * 0.004 * sw;
+  dir.copy(base).applyAxisAngle(up, -(yaw + sy));
+  right.crossVectors(dir, up).normalize();
+  dir.applyAxisAngle(right, -(pitch + sp));
+  camera.lookAt(dir.add(camera.position));
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], u = Math.min(1, (now - p.t0) / 380), s = 0.9 + 0.1 * easeBack(u);
+    for (const m of pieces[p.key].meshes) m.scale.copy(m.userData.s0).multiplyScalar(s);
+    renderer.shadowMap.needsUpdate = true;
+    if (u >= 1) pops.splice(i, 1);
+  }
+  // books sliding out of / back into the shelf (towards the room: Blender +y is three.js -z)
+  for (const s of shelved) {
+    if (s.out === s.tOut) continue;
+    s.out += (s.tOut - s.out) * (reduced ? 1 : 0.16); if (Math.abs(s.tOut - s.out) < 1e-3) s.out = s.tOut;
+    const a = s.mesh.geometry.attributes.position, off = -0.075 * (s.out * (2 - s.out));
+    for (let v = 0; v < 24; v++) a.array.set([s.rest[v*3], s.rest[v*3+1], s.rest[v*3+2] + off], (s.vi + v) * 3);
+    a.needsUpdate = true; renderer.shadowMap.needsUpdate = true;
+  }
+  if (steam.visible) {
+    steam.quaternion.copy(camera.quaternion);
+    for (const m of steam.children) m.material.uniforms.uTime.value = reduced ? 0 : t;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+requestAnimationFrame(() => $("veil").classList.add("gone"));
+</script>

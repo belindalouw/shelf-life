@@ -1,0 +1,94 @@
+{
+ "items": [
+  {
+   "key": "astrolabe",
+   "label": "Brass astrolabe",
+   "cat": "shelf",
+   "sub": "Rings of the heavens on a turned stand",
+   "w": 0.2069,
+   "d": 0.2085,
+   "h": 0.235
+  },
+  {
+   "key": "candles",
+   "label": "Candle holders",
+   "cat": "shelf",
+   "sub": "A pair of tall tapers in their dishes",
+   "w": 0.2383,
+   "d": 0.2326,
+   "h": 0.17
+  },
+  {
+   "key": "clock",
+   "label": "Compass clock",
+   "cat": "shelf",
+   "sub": "A pocket watch hung over a compass",
+   "w": 0.1486,
+   "d": 0.1181,
+   "h": 0.225
+  },
+  {
+   "key": "orb_night",
+   "label": "Night-sky orb",
+   "cat": "shelf",
+   "sub": "A nebula caught in glass, on dark iron",
+   "w": 0.103,
+   "d": 0.1034,
+   "h": 0.175
+  },
+  {
+   "key": "orb_violet",
+   "label": "Starlit orb",
+   "cat": "shelf",
+   "sub": "Violet glass full of drifting stars",
+   "w": 0.136,
+   "d": 0.1329,
+   "h": 0.17
+  },
+  {
+   "key": "orb_opal",
+   "label": "Opal orb",
+   "cat": "shelf",
+   "sub": "Sea-glass blue on a gilt claw stand",
+   "w": 0.1309,
+   "d": 0.1336,
+   "h": 0.1699
+  },
+  {
+   "key": "orb_quartz",
+   "label": "Quartz orb",
+   "cat": "shelf",
+   "sub": "Clouded crystal on a carved stand",
+   "w": 0.1185,
+   "d": 0.1211,
+   "h": 0.1701
+  },
+  {
+   "key": "dragon",
+   "label": "Sleeping dragon",
+   "cat": "shelf",
+   "sub": "Bronze, curled asleep on its rock",
+   "w": 0.1738,
+   "d": 0.1378,
+   "h": 0.1498
+  },
+  {
+   "key": "rose",
+   "label": "Red rose",
+   "cat": "plant",
+   "sub": "One long-stemmed rose, laid down",
+   "w": 0.3001,
+   "d": 0.2189,
+   "h": 0.1443
+  },
+  {
+   "key": "ivy",
+   "label": "Trailing ivy",
+   "cat": "plant",
+   "sub": "English ivy spilling from its pot",
+   "w": 0.2198,
+   "d": 0.2198,
+   "h": 0.2205
+  }
+ ]
+}

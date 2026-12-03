@@ -1,0 +1,63 @@
+{
+ "sun": [
+  0.8164426684379578,
+  0.1439608335494995,
+  -0.5591928958892822
+ ],
+ "variants": [
+  {
+   "key": "table_rickety",
+   "slot": "table",
+   "label": "Rickety old table",
+   "fx": false
+  },
+  {
+   "key": "table_ornate",
+   "slot": "table",
+   "label": "Carved pedestal table",
+   "fx": false
+  },
+  {
+   "key": "table_ivanna",
+   "slot": "table",
+   "label": "Ivanna side table",
+   "fx": false
+  },
+  {
+   "key": "lamp_banker",
+   "slot": "lamp",
+   "label": "Banker\u2019s lamp",
+   "fx": false
+  },
+  {
+   "key": "lamp_jar",
+   "slot": "lamp",
+   "label": "Ginger-jar lamp",
+   "fx": false
+  },
+  {
+   "key": "mug_coffee",
+   "slot": "mug",
+   "label": "Steaming coffee",
+   "fx": false
+  },
+  {
+   "key": "mug_tea",
+   "slot": "mug",
+   "label": "Glass of tea",
+   "fx": true
+  },
+  {
+   "key": "hourglass",
+   "slot": "timer",
+   "label": "Hourglass",
+   "fx": true
+  }
+ ],
+ "room": {
+  "book_dx": -0.20399999999999996,
+  "seat_dx": -1.0,
+  "seat_d": 0.78,
+  "ledge_y": 0.34
+ }
+}

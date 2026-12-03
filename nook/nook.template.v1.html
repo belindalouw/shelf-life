@@ -1,0 +1,171 @@
+<title>Lamplit Reading Nook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120c08">
+<style>
+/* One full-bleed scene: the room is the page. Single dark look by design (dusk interior). */
+:root {
+  --night: #120c08;      /* the room's darkest shadow, shown while textures load */
+  --ember: #e9b872;      /* lamp-warm accent for the loading mark */
+  --parchment: #efe3cc;  /* hint text */
+  --font-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--parchment); overflow: hidden; overscroll-behavior: none; }
+#stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+/* soft lens vignette and a whisper of film grain, so the baked render reads like a photograph */
+.lens { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 46%, transparent 55%, rgba(10,6,3,.55) 100%); }
+.grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(4) infinite; }
+@keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} 100%{transform:translate(0,0)} }
+.veil { position: fixed; inset: 0; display: grid; place-items: center; background: var(--night);
+  transition: opacity 1.6s ease; pointer-events: none; }
+.veil.gone { opacity: 0; }
+.flame { width: 10px; height: 16px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff3d6, var(--ember) 55%, transparent 72%);
+  filter: blur(.4px) drop-shadow(0 0 12px var(--ember)); animation: flick 1.8s ease-in-out infinite; }
+@keyframes flick { 0%,100%{transform:scale(1) rotate(-2deg)} 50%{transform:scale(1.08,.94) rotate(2deg)} }
+.hint { position: fixed; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); text-align: center;
+  font: italic 500 15px/1.2 var(--font-display); letter-spacing: .04em; color: var(--parchment);
+  opacity: 0; transition: opacity 1.2s ease; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.hint.show { opacity: .62; }
+@media (prefers-reduced-motion: reduce) { .grain, .flame { animation: none; } }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+
+<canvas id="stage" aria-label="A dark walnut reading nook at dusk: a built-in bookcase on the left and an arched window on the right. Drag to look around."></canvas>
+<div class="lens"></div>
+<div class="grain"></div>
+<p class="hint" id="hint">drag to look around</p>
+<div class="veil" id="veil"><div class="flame"></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script id="room-glb" type="application/octet-stream">__GLB__</script>
+<script id="tex-walls" type="text/plain">__TEX_walls__</script>
+<script id="tex-bookcase" type="text/plain">__TEX_bookcase__</script>
+<script id="tex-floor" type="text/plain">__TEX_floor__</script>
+<script id="tex-ceiling" type="text/plain">__TEX_ceiling__</script>
+<script id="tex-sash" type="text/plain">__TEX_sash__</script>
+<script id="tex-sky" type="text/plain">__TEX_sky__</script>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+// ---- The room was modelled and lit in Blender (Cycles), and its light baked into these textures.
+// Blender axes (x, y, z-up) arrive here as (x, z, -y). The camera stands where a reader would, facing the corner.
+const CAM = new THREE.Vector3(2.75, 1.48, -2.75);
+const LOOK = new THREE.Vector3(0.0, 1.60, -0.68);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const canvas = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;           // the bake already carries Blender's AgX grade
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x120c08);
+const camera = new THREE.PerspectiveCamera(64, 1, 0.05, 40);
+camera.position.copy(CAM);
+
+// ---- assets
+const b64 = id => document.getElementById(id).textContent.trim();
+function bytes(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function texture(name) {
+  return new Promise((res, rej) => new THREE.TextureLoader().load("data:image/webp;base64," + b64("tex-" + name), t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter; res(t);
+  }, undefined, rej));
+}
+const NAMES = ["walls", "bookcase", "floor", "ceiling", "sash", "sky"];
+const [gltf, ...texs] = await Promise.all([
+  new Promise((res, rej) => new GLTFLoader().parse(bytes(b64("room-glb")).buffer, "", res, rej)),
+  ...NAMES.map(texture),
+]);
+const tex = Object.fromEntries(NAMES.map((n, i) => [n, texs[i]]));
+
+// ---- glass: almost invisible, with a faint warm reflection of the room and a cool sheen at the edges
+const glassMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vW; uniform float uTime;
+    void main(){
+      float h = clamp((vW.y-0.55)/2.2, 0., 1.);
+      // a broad diagonal sheen, like the low sun catching old glass
+      float d = vW.y*0.9 + vW.z*1.6;
+      float sheen = smoothstep(0.30, 0.0, abs(fract(d*0.35+0.12)-0.5)) * 0.10;
+      vec3 warm = vec3(1.0, 0.72, 0.42);
+      vec3 col = mix(vec3(0.55,0.6,0.85), warm, 0.6);
+      float a = 0.035 + sheen + (1.-h)*0.03;
+      gl_FragColor = vec4(col, a);
+    }`,
+});
+
+gltf.scene.traverse(o => {
+  if (!o.isMesh) return;
+  const key = NAMES.find(n => o.name.startsWith(n));
+  if (key) o.material = new THREE.MeshBasicMaterial({ map: tex[key] });
+  else if (o.name.startsWith("glass")) { o.material = glassMat; o.renderOrder = 2; }
+});
+scene.add(gltf.scene);
+
+// ---- standing in the room: drag to turn your head; the view settles back gently
+const base = new THREE.Vector3().subVectors(LOOK, CAM).normalize();
+let yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, yawLimit = 0.45, dragging = null;
+const pitchLimit = 0.2;
+canvas.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY, yaw: tYaw, pitch: tPitch }; canvas.setPointerCapture(e.pointerId); hideHint(); });
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const k = 1.6 / Math.max(innerWidth, innerHeight) * 1.0;
+  tYaw = THREE.MathUtils.clamp(dragging.yaw + (e.clientX - dragging.x) * k, -yawLimit, yawLimit);
+  tPitch = THREE.MathUtils.clamp(dragging.pitch + (e.clientY - dragging.y) * k, -pitchLimit, pitchLimit);
+});
+const end = () => { dragging = null; };
+canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false);
+  camera.aspect = aspect;
+  // portrait phones keep the 64° view the room was composed for; wider screens trade height for width
+  camera.fov = THREE.MathUtils.clamp(64 - (aspect - 0.6) * 14, 48, 64);
+  camera.updateProjectionMatrix();
+  const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+  yawLimit = Math.max(0.12, Math.min(0.49, THREE.MathUtils.degToRad(70) - hfov / 2));
+}
+addEventListener("resize", resize); resize();
+
+const hint = document.getElementById("hint");
+let hintTimer = setTimeout(() => hint.classList.add("show"), 2600);
+function hideHint() { clearTimeout(hintTimer); hint.classList.remove("show"); }
+setTimeout(hideHint, 9000);
+
+const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), right = new THREE.Vector3();
+const clock = new THREE.Clock();
+function frame() {
+  const t = clock.getElapsedTime();
+  yaw += (tYaw - yaw) * 0.08; pitch += (tPitch - pitch) * 0.08;
+  // a breath of sway, as if you were standing quite still
+  const sy = reduced ? 0 : Math.sin(t * 0.21) * 0.006, sp = reduced ? 0 : Math.sin(t * 0.17 + 1.3) * 0.004;
+  dir.copy(base).applyAxisAngle(up, -(yaw + sy));
+  right.crossVectors(dir, up).normalize();
+  dir.applyAxisAngle(right, -(pitch + sp));
+  camera.lookAt(dir.add(camera.position));
+  glassMat.uniforms.uTime.value = t;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+requestAnimationFrame(() => document.getElementById("veil").classList.add("gone"));
+</script>

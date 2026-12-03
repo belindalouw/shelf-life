@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Calendar workshop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The Ex Libris wall calendar (wallcalendar.js) on its own, against the nook's dark wall: drag to turn it, scroll
+     to come closer, any date to see the markers there, a day on to watch them slide.
+     Serve the project over http (python -m http.server) and open nook/calendar/workshop.html.
+     ?date=YYYY-MM-DD shows that date; ?angle=deg turns the view that far round. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+:root { color-scheme: dark; --ink: #efe3cc; --muted: #b9a88d; --ember: #e9b872; --hair: rgba(233,184,114,.18); }
+html, body { height: 100%; margin: 0; background: #241a13; color: var(--ink); font: 15px/1.4 "Cormorant Garamond", Georgia, serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.bar { position: fixed; left: 0; right: 0; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 12px; background: rgba(18,12,8,.88); border-bottom: 1px solid var(--hair); }
+button, input { font: inherit; font-weight: 600; color: var(--ink); background: rgba(239,227,204,.06); border: 1px solid rgba(239,227,204,.22);
+  border-radius: 9px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+.state { color: var(--muted); font-style: italic; margin-left: 6px; }
+</style>
+<div class="bar">
+  <input id="day" type="date" aria-label="Date to show">
+  <button id="today" type="button">Today</button>
+  <button id="next" type="button">Next day</button>
+  <button id="front" type="button">Face on</button>
+  <button id="side" type="button">At an angle</button>
+  <span class="state" id="state"></span>
+</div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { makeWallCalendar, WALL_CAL } from "./wallcalendar.js";
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x241a13);
+// the wall it hangs on: the nook's dark umber plaster, a touch lighter round the calendar where the sconce falls
+const wallTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
+  const gr = g.createRadialGradient(256, 150, 20, 256, 230, 330); gr.addColorStop(0, "#4a382a"); gr.addColorStop(1, "#241a13");
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: wallTex }));
+wall.position.set(0, -0.32, -0.0005); scene.add(wall);
+
+const start = parse(q.get("date")) || new Date();
+const cal = makeWallCalendar(THREE, { date: start, aniso: renderer.capabilities.getMaxAnisotropy() });
+scene.add(cal.group);
+const mid = new THREE.Vector3(0, -WALL_CAL.DROP - WALL_CAL.H / 2 + 0.02, 0);
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 20);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.copy(mid);
+function view(deg) { const a = THREE.MathUtils.degToRad(deg), r = 1.25; controls.target.copy(mid); camera.position.set(mid.x + Math.sin(a) * r, mid.y + 0.05, Math.cos(a) * r); controls.update(); }
+view(+(q.get("angle") || 0));
+
+let shown = start;
+function show(d, animate) { shown = d; cal.setDate(d, animate); $("day").value = iso(d); $("state").textContent = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+show(start, false);
+$("day").onchange = () => { const d = parse($("day").value); if (d) show(d, true); };
+$("today").onclick = () => show(new Date(), true);
+$("next").onclick = () => show(new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() + 1), true);
+$("front").onclick = () => view(0);
+$("side").onclick = () => view(38);
+
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+// drawn on a timer rather than animation frames, so it renders in a hidden preview pane too
+function frame() { controls.update(); cal.tick(performance.now()); renderer.render(scene, camera); }
+setInterval(frame, 33); frame();
+// (for a close look from the console: look(height on the board from its foot, metres, distance))
+window.look = (y, dist = 0.4, x = 0) => { const p = new THREE.Vector3(x, -WALL_CAL.DROP - WALL_CAL.H + y, 0); controls.target.copy(p); camera.position.set(p.x, p.y, dist); controls.update(); };
+window.cal = cal; window.show = show; window.view = view; window.camera = camera; window.ready = true;
+</script>

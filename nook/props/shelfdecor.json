@@ -1,0 +1,130 @@
+{
+ "items": [
+  {
+   "key": "astrolabe",
+   "label": "Brass astrolabe",
+   "cat": "shelf",
+   "sub": "Rings of the heavens on a turned stand",
+   "w": 0.2069,
+   "d": 0.2085,
+   "h": 0.235
+  },
+  {
+   "key": "candles",
+   "label": "Candle holders",
+   "cat": "shelf",
+   "sub": "A pair of tall tapers in their dishes",
+   "w": 0.2383,
+   "d": 0.2326,
+   "h": 0.17
+  },
+  {
+   "key": "clock",
+   "label": "Compass clock",
+   "cat": "shelf",
+   "sub": "A pocket watch hung over a compass",
+   "w": 0.1486,
+   "d": 0.1181,
+   "h": 0.225
+  },
+  {
+   "key": "orb_night",
+   "label": "Night-sky orb",
+   "cat": "shelf",
+   "sub": "A nebula caught in glass, on dark iron",
+   "w": 0.103,
+   "d": 0.1034,
+   "h": 0.175
+  },
+  {
+   "key": "orb_violet",
+   "label": "Starlit orb",
+   "cat": "shelf",
+   "sub": "Violet glass full of drifting stars",
+   "w": 0.136,
+   "d": 0.1329,
+   "h": 0.17
+  },
+  {
+   "key": "orb_opal",
+   "label": "Opal orb",
+   "cat": "shelf",
+   "sub": "Sea-glass blue on a gilt claw stand",
+   "w": 0.1309,
+   "d": 0.1336,
+   "h": 0.1699
+  },
+  {
+   "key": "orb_quartz",
+   "label": "Quartz orb",
+   "cat": "shelf",
+   "sub": "Clouded crystal on a carved stand",
+   "w": 0.1185,
+   "d": 0.1211,
+   "h": 0.1701
+  },
+  {
+   "key": "dragon",
+   "label": "Sleeping dragon",
+   "cat": "shelf",
+   "sub": "Bronze, curled asleep on its rock",
+   "w": 0.1738,
+   "d": 0.1378,
+   "h": 0.1498
+  },
+  {
+   "key": "bookend_queen",
+   "label": "Queen bookend",
+   "cat": "shelf",
+   "sub": "A black chess queen to hold a row upright",
+   "w": 0.138,
+   "d": 0.1131,
+   "h": 0.19
+  },
+  {
+   "key": "bookend_king",
+   "label": "King bookend",
+   "cat": "shelf",
+   "sub": "Her king, to stand at the row's other end",
+   "w": 0.1346,
+   "d": 0.1104,
+   "h": 0.19
+  },
+  {
+   "key": "frame",
+   "label": "Gothic frame",
+   "cat": "shelf",
+   "sub": "Dawn over the castle, in skulls and dragons",
+   "w": 0.1995,
+   "d": 0.057,
+   "h": 0.2507
+  },
+  {
+   "key": "vase",
+   "label": "Bronze vase",
+   "cat": "shelf",
+   "sub": "Tall and dark, its glaze worn at the lip",
+   "w": 0.0799,
+   "d": 0.0799,
+   "h": 0.21
+  },
+  {
+   "key": "ivy",
+   "label": "Trailing ivy",
+   "cat": "plant",
+   "sub": "English ivy spilling from its pot",
+   "w": 0.2197,
+   "d": 0.2198,
+   "h": 0.22
+  },
+  {
+   "key": "sandglass",
+   "label": "Glass hourglass",
+   "cat": "shelf",
+   "sub": "Sand slipping between two glass bulbs",
+   "w": 0.0997,
+   "d": 0.0997,
+   "h": 0.2
+  }
+ ]
+}

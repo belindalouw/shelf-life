@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf Life · The Reading Nook</title>
+<meta name="description" content="Shelf Life 2.0 — a quiet, candlelit reading nook for keeping track of every book you read.">
+<meta name="theme-color" content="#1a120c">
+<!-- PLACEHOLDER: favicon. Swap this inline SVG for your own icon file, e.g. <link rel="icon" href="images/favicon.png"> -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a120c'/%3E%3Cpath d='M16 5c2 3 3 5 0 9-3-4-2-6 0-9z' fill='%23ffcf7a'/%3E%3Crect x='13' y='15' width='6' height='12' rx='1' fill='%23efe6d2'/%3E%3C/svg%3E">
+
+<!-- Fonts: Cormorant Garamond (headings), Lora (body), Caveat (handwriting), Courier Prime (typewriter on the library card) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lora:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&display=swap">
+
+<style>
+/* =====================================================================
+   1. DESIGN TOKENS — change the whole look from here.
+   ===================================================================== */
+:root{
+  /* Wood panelling (backgrounds) */
+  --wood-900:#1a120c;   /* deepest espresso */
+  --wood-800:#2b1d14;   /* walnut */
+  --wood-700:#3d2a1c;   /* lighter walnut for trim */
+  --wood-600:#57402c;   /* highlights on mouldings */
+
+  /* Emerald velvet (primary accent) */
+  --velvet-900:#0a3528;
+  --velvet-800:#0f4d3a;
+  --velvet-600:#1b6b4f;
+
+  /* Antique gold / brass (rules, borders, trim) */
+  --gold-600:#b8924a;
+  --gold-400:#d4af6a;
+
+  /* Candlelight (glow, hover only) */
+  --candle:#ffcf7a;
+
+  /* Misty window (cool contrast) */
+  --mist-600:#9fb8ad;
+  --mist-300:#c9d6cf;
+
+  /* Text */
+  --parchment:#efe6d2;  /* main text on dark */
+  --tan:#c2ad8c;        /* secondary text on dark */
+  --ink:#2b1d14;        /* text on parchment */
+  --ink-soft:#5b4632;   /* secondary text on parchment */
+
+  /* Leather book spines */
+  --leather-oxblood:#5b1e1c;
+  --leather-brown:#4a2f1d;
+  --leather-tan:#6b4527;
+  --leather-green:#1d3b2c;
+  --leather-emerald:#134634;
+  --leather-navy:#1b2740;
+  --leather-plum:#3b1f2e;
+  --leather-black:#1f1813;
+  --spine-gold:#e0bf7c;
+
+  /* Type */
+  --font-display:"Cormorant Garamond", "EB Garamond", Georgia, serif;
+  --font-body:"Lora", "Crimson Pro", Georgia, serif;
+  --font-hand:"Caveat", "Segoe Script", cursive;
+  --font-type:"Courier Prime", "Courier New", monospace;
+
+  /* PLACEHOLDER: a forest photo for the window. Leave as `none` to use the
+     drawn misty forest, or set e.g. url("images/forest.jpg") to cover it. */
+  --window-photo:none;
+
+  /* Textures built from SVG noise — no image files needed */
+  --grain-wood:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-fabric:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+  --grain-paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23p)'/%3E%3C/svg%3E");
+
+  --gutter:clamp(16px, 4vw, 48px);
+  --max:1180px;
+  color-scheme:dark;
+}
+
+/* =====================================================================
+   2. BASE
+   ===================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  font-size:clamp(18px, 1.05vw + 12px, 20px);
+  line-height:1.7;
+  color:var(--parchment);
+  background-color:var(--wood-900);
+  /* Dark carved panelling: vertical grooves every 140px + long wood grain */
+  background-image:
+    var(--grain-wood),
+    repeating-linear-gradient(90deg,
+      transparent 0 136px,
+      rgba(0,0,0,.45) 136px 138px,
+      rgba(255,214,160,.05) 138px 139px,
+      transparent 139px 140px),
+    linear-gradient(180deg, var(--wood-800), var(--wood-900) 60%);
+  background-size:300px 300px, auto, auto;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* Vignette: dim interior lighting around the viewport edges */
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:50;
+  background:radial-gradient(ellipse 85% 80% at 50% 45%, transparent 55%, rgba(8,5,3,.55) 85%, rgba(5,3,2,.85) 100%);
+}
+img,svg{display:block;max-width:100%}
+a{color:var(--gold-400);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--candle)}
+/* Keyboard focus: gold ring everywhere */
+:focus-visible{outline:2px solid var(--gold-400);outline-offset:4px;border-radius:2px}
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--wood-900);padding:.5em 1em;color:var(--parchment)}
+.skip:focus{left:8px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.08;margin:0;letter-spacing:.01em}
+h2{font-size:clamp(2.2rem, 4vw, 3.4rem);text-align:center}
+p{margin:0 0 1em}
+
+.wrap{max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter)}
+section{position:relative}
+
+/* Small-caps section label with gold hairlines, like a book spine band */
+.label{
+  display:flex;align-items:center;gap:1rem;justify-content:center;
+  font-family:var(--font-display);font-weight:600;font-size:.84rem;
+  letter-spacing:.32em;text-transform:uppercase;color:var(--gold-400);
+  margin:0 0 1rem;
+}
+.label::before,.label::after{
+  content:"";flex:0 1 72px;height:1px;
+  background:linear-gradient(90deg, transparent, var(--gold-600));
+}
+.label::after{transform:scaleX(-1)}
+.label--left{justify-content:flex-start}
+.label--left::before{display:none}
+
+.lede{color:var(--tan);text-align:center;max-width:36rem;margin:1rem auto 0;font-style:italic}
+
+/* Gold hairline divider between sections */
+.rule{
+  height:1px;max-width:var(--max);margin:0 auto;border:0;
+  background:linear-gradient(90deg, transparent, var(--gold-600) 20%, var(--gold-400) 50%, var(--gold-600) 80%, transparent);
+  opacity:.55;
+}
+
+/* Scroll reveal (only hides things once JS has confirmed it can show them) */
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity 1.4s ease, transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.js .reveal.is-visible{opacity:1;transform:none}
+
+/* =====================================================================
+   3. NAV
+   ===================================================================== */
+.nav{
+  position:relative;z-index:10;
+  border-bottom:1px solid rgba(184,146,74,.35);
+  background:linear-gradient(180deg, rgba(10,6,4,.6), rgba(10,6,4,.15));
+}
+.nav__inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:1.1rem}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--parchment);font-family:var(--font-display);font-size:1.55rem;font-weight:600;letter-spacing:.04em}
+.brand svg{width:26px;height:26px}
+.brand small{font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-400);align-self:flex-end;margin-bottom:.35rem}
+.nav ul{list-style:none;margin:0;padding:0;display:flex;gap:clamp(1rem,3vw,2.4rem)}
+.nav a.navlink{
+  position:relative;color:var(--parchment);text-decoration:none;
+  font-family:var(--font-display);font-size:1.05rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  padding-block:.3rem;
+}
+.nav a.navlink::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--gold-400);
+  transform:scaleX(0);transform-origin:center;transition:transform .5s ease;
+}
+.nav a.navlink:hover,.nav a.navlink:focus-visible{color:var(--candle)}
+.nav a.navlink:hover::after,.nav a.navlink:focus-visible::after,.nav a.navlink[aria-current="page"]::after{transform:scaleX(1)}
+
+/* =====================================================================
+   4. HERO — the arched forest window
+   ===================================================================== */
+.hero{padding-block:clamp(2rem,5vw,4.5rem) clamp(3rem,6vw,6rem);overflow-x:clip /* keeps the candle glow from widening the page on phones */}
+.hero__grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(2rem,6vw,6rem);align-items:center}
+.hero__text{max-width:32rem}
+.hero h1{
+  font-size:clamp(3.6rem, 8vw, 7.4rem);font-weight:500;letter-spacing:.02em;
+  color:var(--parchment);text-shadow:0 2px 30px rgba(255,207,122,.12);
+}
+.hero h1 em{display:block;font-style:italic;font-size:.38em;color:var(--gold-400);letter-spacing:.06em;margin-top:.35em}
+.hero__tagline{font-size:1.2em;color:var(--tan);margin:1.4rem 0 2.2rem;font-style:italic}
+
+/* Velvet call-to-action button */
+.btn{
+  display:inline-flex;align-items:center;gap:.8rem;
+  padding:1rem 1.8rem;border-radius:3px;text-decoration:none;
+  font-family:var(--font-display);font-weight:700;font-size:1.1rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--parchment);
+  background:var(--grain-fabric), radial-gradient(ellipse at 30% 20%, var(--velvet-600), var(--velvet-800) 55%, var(--velvet-900));
+  background-size:160px, auto;
+  border:1px solid var(--gold-600);
+  box-shadow:inset 0 0 0 3px var(--velvet-900), inset 0 0 0 4px rgba(212,175,106,.45), inset 0 -8px 18px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.45);
+  transition:color .4s, box-shadow .4s, transform .4s;
+}
+.btn svg{width:20px;height:20px;transition:transform .4s}
+.btn:hover,.btn:focus-visible{color:var(--candle);transform:translateY(-2px);box-shadow:inset 0 0 0 3px var(--velvet-900), inset 0 0 0 4px var(--gold-400), inset 0 -8px 18px rgba(0,0,0,.35), 0 12px 36px rgba(0,0,0,.5), 0 0 26px rgba(255,207,122,.18)}
+.btn:hover svg{transform:translateX(4px)}
+
+/* The nook: arch surround + window + sill + seat + candle */
+.nook{
+  --win-h:clamp(500px, 78vh, 820px);
+  --sill-h:16px; --seat-h:52px;
+  position:relative;width:calc(var(--win-h) * .6);
+}
+/* Carved wooden arch around the window */
+.nook__surround{
+  position:absolute;inset:-34px -34px calc(var(--seat-h) - 6px);
+  border-radius:50% 50% 4px 4px / 24% 24% 4px 4px;
+  background:var(--grain-wood), linear-gradient(90deg, var(--wood-800), var(--wood-700) 50%, var(--wood-800));
+  background-size:300px, auto;
+  box-shadow:inset 0 0 0 1px rgba(212,175,106,.35), inset 0 0 0 10px rgba(0,0,0,.25), inset 0 0 0 11px rgba(212,175,106,.18), 0 30px 60px rgba(0,0,0,.6);
+}
+.window{
+  position:relative;width:100%;aspect-ratio:3/5;
+  clip-path:url(#arch-clip);
+  overflow:hidden;isolation:isolate;
+  background:var(--mist-300);
+}
+.window > *{position:absolute;left:0;right:0}
+.window__sky{
+  inset:0;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 8%, rgba(255,255,250,.9), transparent 70%),
+    linear-gradient(180deg, #e4ece6 0%, var(--mist-300) 30%, var(--mist-600) 68%, #6f8b80 100%);
+}
+/* Tree layers: taller than the window so they can drift in parallax */
+.trees{top:-30%;bottom:0;will-change:transform}
+.trees svg{width:100%;height:100%}
+.trees--far{filter:blur(1.4px);opacity:.95}
+.trees--mid{filter:blur(.5px)}
+/* Placeholder photo slot (covers the drawn trees if set) */
+.window__photo{inset:-8% 0 0;background:var(--window-photo) center/cover no-repeat;will-change:transform}
+
+/* Drifting fog bands: 200% wide, tile shifts by half for a seamless loop */
+.fog{
+  width:200%;left:0;right:auto;
+  background-repeat:repeat-x;background-size:50% 100%;
+  animation:drift linear infinite;will-change:transform;
+}
+.fog--1{top:38%;height:40%;opacity:.55;animation-duration:58s;
+  background-image:radial-gradient(ellipse 34% 40% at 20% 55%, rgba(236,242,238,.85), transparent 70%),radial-gradient(ellipse 30% 30% at 70% 40%, rgba(226,236,231,.7), transparent 70%)}
+.fog--2{top:58%;height:34%;opacity:.6;animation-duration:44s;animation-direction:reverse;
+  background-image:radial-gradient(ellipse 40% 45% at 35% 50%, rgba(230,238,234,.8), transparent 70%),radial-gradient(ellipse 26% 35% at 85% 60%, rgba(220,232,226,.75), transparent 70%)}
+.fog--3{bottom:-4%;height:30%;opacity:.75;animation-duration:52s;
+  background-image:radial-gradient(ellipse 45% 55% at 25% 70%, rgba(214,226,220,.9), transparent 72%),radial-gradient(ellipse 40% 50% at 75% 60%, rgba(220,230,225,.85), transparent 72%)}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* Glass: faint cool reflection + darker edges */
+.window__glass{inset:0;
+  background:linear-gradient(115deg, rgba(255,255,255,.12) 0%, transparent 28%, transparent 62%, rgba(255,255,255,.06) 70%, transparent 78%),
+             radial-gradient(ellipse 80% 70% at 50% 45%, transparent 60%, rgba(20,35,30,.45) 100%);
+}
+
+/* Frame drawn over the window edge (same path as the clip) */
+.window__frame{position:absolute;inset:0;width:100%;aspect-ratio:3/5;height:auto;overflow:visible;pointer-events:none}
+.window__frame path{fill:none;vector-effect:non-scaling-stroke}
+
+/* Sill + emerald window seat with gold piping */
+.sill{
+  position:relative;height:var(--sill-h);margin-inline:-20px;
+  background:var(--grain-wood), linear-gradient(180deg, var(--wood-600), var(--wood-700) 40%, var(--wood-900));
+  background-size:300px, auto;
+  border-top:1px solid var(--gold-600);
+  box-shadow:0 8px 14px rgba(0,0,0,.5);
+}
+.seat{
+  position:relative;height:var(--seat-h);margin-inline:-34px;
+  border-radius:10px 10px 4px 4px;
+  background:
+    var(--grain-fabric),
+    repeating-linear-gradient(90deg, transparent 0 22%, rgba(184,146,74,.65) 22% calc(22% + 3px), transparent calc(22% + 3px) 25%),
+    radial-gradient(ellipse 60% 120% at 50% 0%, var(--velvet-600), var(--velvet-800) 55%, var(--velvet-900));
+  background-size:160px, auto, auto;
+  box-shadow:inset 0 2px 0 rgba(212,175,106,.7), inset 0 -10px 20px rgba(0,0,0,.45), inset 0 8px 14px rgba(255,255,255,.05), 0 16px 30px rgba(0,0,0,.55);
+}
+
+/* Candle (pure CSS) on the sill */
+.candle{
+  position:absolute;right:9%;bottom:calc(var(--seat-h) + var(--sill-h));
+  width:44px;height:150px;z-index:3;pointer-events:none;
+}
+.candle__glow{
+  position:absolute;left:50%;top:-10px;width:520px;height:520px;margin-left:-260px;margin-top:-230px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,207,122,.42) 0%, rgba(255,180,90,.16) 28%, rgba(255,160,70,.05) 50%, transparent 68%);
+  mix-blend-mode:screen;
+  animation:glow 5s ease-in-out infinite;
+}
+.candle__flame{
+  position:absolute;left:50%;top:0;width:13px;height:32px;margin-left:-6.5px;
+  border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;
+  background:radial-gradient(ellipse at 50% 78%, #fffaf0 0 18%, #ffe6a3 32%, var(--candle) 48%, rgba(255,140,40,.85) 66%, rgba(255,110,20,0) 80%);
+  box-shadow:0 0 12px 3px rgba(255,200,110,.55), 0 0 30px 10px rgba(255,170,80,.22);
+  transform-origin:50% 90%;
+  animation:flicker 2.6s ease-in-out infinite;
+}
+.candle__flame::after{ /* blue base of the flame */
+  content:"";position:absolute;left:3px;right:3px;bottom:2px;height:8px;border-radius:50%;
+  background:radial-gradient(ellipse, rgba(120,150,255,.55), transparent 70%);
+}
+.candle__wick{position:absolute;left:50%;top:27px;width:2px;height:8px;margin-left:-1px;background:#2a1b10;border-radius:1px}
+.candle__wax{
+  position:absolute;left:50%;top:33px;width:24px;height:86px;margin-left:-12px;border-radius:3px 3px 1px 1px;
+  background:linear-gradient(90deg, #b9a888 0%, #efe6d2 30%, #fbf5e6 46%, #e6dac0 70%, #a8977a 100%);
+  box-shadow:inset 0 10px 10px -6px rgba(255,214,140,.8);
+}
+.candle__wax::before{ /* a wax drip */
+  content:"";position:absolute;left:4px;top:2px;width:5px;height:22px;border-radius:0 0 4px 4px;
+  background:linear-gradient(90deg,#e9dfc8,#fbf5e6);
+}
+.candle__holder{position:absolute;left:50%;bottom:0;width:58px;height:32px;margin-left:-29px}
+
+/* Dust motes floating in the window light */
+.motes{position:absolute;inset:0 0 calc(var(--sill-h) + var(--seat-h));pointer-events:none;z-index:2}
+.mote{
+  position:absolute;width:var(--s,3px);height:var(--s,3px);border-radius:50%;
+  background:rgba(255,236,200,.95);box-shadow:0 0 6px rgba(255,220,160,.8);
+  opacity:0;animation:float var(--d,18s) ease-in-out var(--delay,0s) infinite;
+}
+@keyframes float{
+  0%{opacity:0;transform:translate(0,0)}
+  20%{opacity:var(--o,.3)}
+  50%{transform:translate(var(--dx,14px),-60px)}
+  80%{opacity:var(--o,.3)}
+  100%{opacity:0;transform:translate(calc(var(--dx,14px) * -.6),-120px)}
+}
+@keyframes flicker{
+  0%,100%{transform:scale(1,1) skewX(0)}
+  12%{transform:scale(.96,1.05) skewX(1.5deg)}
+  25%{transform:scale(1.02,.96) skewX(-1deg)}
+  38%{transform:scale(.98,1.08) skewX(2deg)}
+  52%{transform:scale(1.03,.97) skewX(-2deg)}
+  66%{transform:scale(.97,1.03) skewX(.5deg)}
+  80%{transform:scale(1.01,.94) skewX(-1.5deg)}
+}
+@keyframes glow{0%,100%{opacity:.85;transform:scale(1)}30%{opacity:.7;transform:scale(.97)}55%{opacity:1;transform:scale(1.03)}75%{opacity:.78}}
+
+/* =====================================================================
+   5. BOOKSHELF — featured books as leather spines
+   ===================================================================== */
+.shelf-section{padding-block:clamp(4rem,8vw,7rem)}
+.bookcase{
+  position:relative;margin-top:3rem;
+  padding:0 clamp(10px,2vw,22px);
+  background:linear-gradient(90deg, var(--wood-700), var(--wood-800) 3%, var(--wood-800) 97%, var(--wood-700));
+  border:1px solid rgba(184,146,74,.35);border-radius:4px;
+  box-shadow:0 30px 60px rgba(0,0,0,.5);
+}
+.shelf{
+  position:relative;
+  background:linear-gradient(180deg, #120c08, #1f150e 30%, #22170f);
+  box-shadow:inset 0 18px 26px rgba(0,0,0,.7), inset 0 -4px 10px rgba(0,0,0,.4);
+}
+/* A faint candle glow inside the shelf */
+.shelf::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 45% 70% at 80% 100%, rgba(255,207,122,.10), transparent 70%)}
+.shelf__scroll{overflow-x:auto;overflow-y:hidden;padding-top:34px;scrollbar-color:var(--gold-600) transparent;scroll-snap-type:x proximity}
+.shelf__books{
+  list-style:none;margin:0 auto;padding:0 18px;
+  display:flex;align-items:flex-end;gap:3px;width:max-content;height:300px;
+}
+.shelf__books li{height:100%;display:flex;align-items:flex-end;scroll-snap-align:center}
+.shelf__board{
+  height:22px;position:relative;z-index:1;
+  background:var(--grain-wood), linear-gradient(180deg, var(--wood-600), var(--wood-700) 35%, var(--wood-800));
+  background-size:300px, auto;
+  border-top:1px solid var(--gold-600);
+  box-shadow:0 10px 18px rgba(0,0,0,.6);
+}
+
+.spine{
+  --h:90%; --w:46px; --c:var(--leather-brown);
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;
+  height:var(--h);width:var(--w);
+  padding:30px 0;border-radius:3px 3px 1px 1px;text-decoration:none;
+  /* Rounded leather: dark edges, soft highlight */
+  background:
+    var(--grain-fabric),
+    linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.05) 18%, rgba(255,240,210,.14) 38%, rgba(0,0,0,0) 60%, rgba(0,0,0,.5) 100%),
+    var(--c);
+  background-size:160px, auto, auto;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 2px 0 6px rgba(0,0,0,.4);
+  transform-origin:50% 100%;
+  transition:transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .55s;
+}
+/* Gold-tooled bands near the top and bottom */
+.spine::before,.spine::after{
+  content:"";position:absolute;left:5px;right:5px;height:7px;
+  border-top:1px solid var(--gold-600);border-bottom:1px solid var(--gold-600);opacity:.85;
+}
+.spine::before{top:12px}
+.spine::after{bottom:12px}
+.spine__title,.spine__author{
+  writing-mode:vertical-rl;text-align:center;max-height:100%;
+  color:var(--spine-gold);
+  text-shadow:0 1px 0 rgba(0,0,0,.7), 0 -1px 0 rgba(255,230,170,.12); /* embossed */
+  transition:color .4s, text-shadow .4s;
+}
+.spine__title{font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.14em;text-transform:uppercase;flex:1 1 auto;line-height:1}
+.spine__author{font-family:var(--font-display);font-style:italic;font-size:.82rem;letter-spacing:.06em;flex:0 0 auto;line-height:1}
+/* Hover/focus: tilt outward, gold catches the candlelight */
+.spine:hover,.spine:focus-visible{
+  transform:translateY(-14px) rotate(-4deg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 8px 10px 18px rgba(0,0,0,.6), 0 0 22px rgba(255,207,122,.12);
+  z-index:2;
+}
+.spine:hover .spine__title,.spine:hover .spine__author,
+.spine:focus-visible .spine__title,.spine:focus-visible .spine__author{
+  color:var(--candle);text-shadow:0 1px 0 rgba(0,0,0,.6), 0 0 10px rgba(255,207,122,.55);
+}
+/* Brass bookend */
+.bookend{width:30px;height:46%;margin-left:6px;border-radius:14px 3px 0 0;
+  background:linear-gradient(90deg, #6e5428, var(--gold-400) 35%, #8a6a32 70%, #4f3b1b);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25), 4px 0 8px rgba(0,0,0,.5)}
+
+/* Velvet reading stats */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.5vw,2rem);margin-top:clamp(2.5rem,5vw,4rem)}
+.velvet{
+  position:relative;padding:1.8rem 1.6rem 1.6rem;border-radius:6px;text-align:center;
+  background:var(--grain-fabric), radial-gradient(ellipse 90% 80% at 40% 15%, var(--velvet-600), var(--velvet-800) 55%, var(--velvet-900));
+  background-size:160px, auto;
+  border:1px solid var(--gold-600);
+  box-shadow:inset 0 0 0 5px var(--velvet-900), inset 0 0 0 6px rgba(212,175,106,.45), inset 0 0 30px rgba(0,0,0,.45), 0 18px 34px rgba(0,0,0,.45);
+}
+.velvet__label{font-family:var(--font-display);font-weight:600;font-size:.8rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-400)}
+.velvet__value{font-family:var(--font-display);font-size:clamp(2.2rem,4vw,3rem);font-weight:500;line-height:1.1;margin:.4rem 0 .2rem}
+.velvet__note{font-size:.92rem;color:var(--mist-300);margin:0;font-style:italic}
+
+/* =====================================================================
+   6. ABOUT — an open book
+   ===================================================================== */
+.about{padding-block:clamp(4rem,8vw,7rem)}
+.book{
+  position:relative;max-width:1040px;margin:3rem auto 0;
+  padding:14px;border-radius:8px;
+  /* the leather cover peeking out behind the pages */
+  background:var(--grain-fabric), linear-gradient(90deg, #12291f, var(--leather-green) 49%, #0c1d16 50%, var(--leather-green) 51%, #12291f);
+  background-size:160px, auto;
+  box-shadow:0 40px 70px rgba(0,0,0,.6), inset 0 0 0 1px rgba(212,175,106,.35);
+}
+.book__spread{
+  position:relative;display:grid;grid-template-columns:1fr 1fr;
+  color:var(--ink);
+  /* stacked page edges */
+  box-shadow:0 2px 0 #d9ccb0, 0 4px 0 #e6dbc3, 0 6px 0 #cfc1a3, 0 8px 0 #e2d6bc;
+  border-radius:3px;
+}
+.page{
+  position:relative;padding:clamp(2rem,5vw,4rem) clamp(1.5rem,4.5vw,3.6rem) clamp(2.5rem,5vw,4rem);
+  background-color:var(--parchment);background-image:var(--grain-paper);
+}
+.page--left{border-radius:3px 0 0 3px;background-image:var(--grain-paper), linear-gradient(90deg, rgba(120,90,50,.08), transparent 12%, transparent 82%, rgba(60,40,20,.28))}
+.page--right{border-radius:0 3px 3px 0;background-image:var(--grain-paper), linear-gradient(90deg, rgba(60,40,20,.3), transparent 18%, transparent 88%, rgba(120,90,50,.08))}
+/* The centre crease */
+.book__spread::after{
+  content:"";position:absolute;top:0;bottom:0;left:50%;width:60px;margin-left:-30px;pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(40,25,10,.22) 40%, rgba(30,18,8,.45) 50%, rgba(40,25,10,.22) 60%, transparent);
+}
+.page__kicker{font-family:var(--font-display);font-weight:600;font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;color:var(--velvet-800);margin-bottom:.8rem}
+.page h3{font-size:clamp(1.9rem,3vw,2.5rem);font-weight:600;color:var(--ink);margin-bottom:1.2rem}
+.page p{color:var(--ink)}
+.page .soft{color:var(--ink-soft)}
+.dropcap::first-letter{
+  float:left;font-family:var(--font-display);font-weight:700;font-size:4.4em;line-height:.8;
+  padding:.06em .1em 0 0;color:var(--velvet-800);
+}
+.page__list{list-style:none;padding:0;margin:0 0 1.6rem}
+.page__list li{position:relative;padding-left:1.8rem;margin-bottom:.9rem}
+.page__list li::before{content:"❧";position:absolute;left:0;top:-.05em;color:var(--gold-600);font-size:1.1em}
+.page__list strong{font-family:var(--font-display);font-size:1.2em;font-weight:700}
+.page a{color:var(--velvet-800);font-weight:500}
+.page a:hover{color:#7a4a12}
+.page__num{position:absolute;bottom:1.2rem;left:0;right:0;text-align:center;font-family:var(--font-display);font-style:italic;color:var(--ink-soft);font-size:.95rem}
+.fleuron{display:block;width:90px;margin:0 auto 1.4rem;color:var(--gold-600)}
+
+/* =====================================================================
+   7. LIBRARY CARD — sign-up
+   ===================================================================== */
+.join{padding-block:clamp(3rem,7vw,6rem) clamp(4rem,8vw,7rem);overflow-x:clip}
+.card{
+  position:relative;max-width:640px;margin:3rem auto 0;rotate:-1.2deg;
+  padding:2.2rem clamp(1.2rem,4vw,2.6rem) 2.4rem;
+  color:#2a2118;
+  background-color:#e8dcbd;
+  background-image:
+    var(--grain-paper),
+    repeating-linear-gradient(180deg, transparent 0 38px, rgba(70,95,120,.28) 38px 39px);
+  background-position:0 0, 0 14px;
+  border-radius:3px;
+  box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 24px 50px rgba(0,0,0,.55), 0 0 60px rgba(255,207,122,.06);
+}
+.card::after{ /* punched hole */
+  content:"";position:absolute;left:50%;bottom:12px;width:16px;height:16px;margin-left:-8px;border-radius:50%;
+  background:var(--wood-900);box-shadow:inset 0 2px 3px rgba(0,0,0,.6);
+}
+.card__head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;font-family:var(--font-type);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.95rem;margin:0 calc(-1 * clamp(1.2rem,4vw,2.6rem)) 1.8rem;padding:0 clamp(1.2rem,4vw,2.6rem) .9rem;border-bottom:2px solid rgba(150,40,35,.55) /* red catalogue-card rule */}
+.card__head span:last-child{font-weight:400;font-size:.8rem}
+.card h3{font-family:var(--font-hand);font-weight:600;font-size:2.3rem;color:#24304a;margin-bottom:.2rem;line-height:1.1}
+.card p{font-family:var(--font-type);font-size:.95rem;line-height:1.6;color:#3d3122}
+.field{display:grid;grid-template-columns:7.5rem 1fr;align-items:end;gap:.8rem;margin-top:1.2rem}
+.field label{font-family:var(--font-type);font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:#3d3122;padding-bottom:.35rem}
+.field input{
+  width:100%;border:0;border-bottom:1.5px solid #5b4632;background:transparent;
+  font-family:var(--font-hand);font-size:1.7rem;color:#1d2a52;padding:0 .2rem .1rem;
+}
+.field input::placeholder{color:#7a6a55;opacity:1}
+.field input:focus{outline:none;border-bottom-color:var(--velvet-800);box-shadow:0 2px 0 var(--velvet-800)}
+.field input:focus-visible{outline:2px solid var(--velvet-800);outline-offset:4px}
+.card__actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:2rem}
+.stamp-btn{
+  font-family:var(--font-type);font-weight:700;font-size:.95rem;letter-spacing:.16em;text-transform:uppercase;
+  padding:.8rem 1.4rem;border:2px solid #8e2a24;border-radius:3px;background:transparent;color:#8e2a24;cursor:pointer;
+  transition:background .3s,color .3s;
+}
+.stamp-btn:hover{background:#8e2a24;color:#f4ead2}
+.stamp-btn:focus-visible{outline:2px solid #2a2118;outline-offset:3px}
+.card__fine{font-size:.8rem!important;margin:0;max-width:16rem}
+.stamp{
+  position:absolute;right:1.6rem;top:5.2rem;padding:.5rem 1rem;border:3px double #8e2a24;border-radius:4px;
+  font-family:var(--font-type);font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#8e2a24;font-size:1rem;
+  transform:rotate(-12deg) scale(1.6);opacity:0;pointer-events:none;mix-blend-mode:multiply;text-align:center;line-height:1.3;
+  transition:transform .35s cubic-bezier(.3,1.6,.5,1), opacity .2s;
+}
+.stamp small{display:block;font-size:.7rem;letter-spacing:.12em}
+.card.is-stamped .stamp{opacity:.85;transform:rotate(-12deg) scale(1)}
+.card__msg{min-height:1.6em;margin:1rem 0 0!important;font-family:var(--font-hand)!important;font-size:1.4rem!important;color:#24304a!important}
+
+/* =====================================================================
+   8. FOOTER
+   ===================================================================== */
+.footer{
+  padding:3rem 0 2.5rem;text-align:center;
+  background:var(--grain-wood), linear-gradient(180deg, var(--wood-900), #120c08);
+  background-size:300px, auto;
+  border-top:1px solid rgba(184,146,74,.35);
+}
+.footer .ornament{width:min(340px,80%);margin:0 auto 1.6rem;color:var(--gold-600)}
+.footer ul{list-style:none;padding:0;margin:0 0 1.4rem;display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem 2rem}
+.footer a{color:var(--parchment);text-decoration:none;font-family:var(--font-display);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.95rem;border-bottom:1px solid transparent;transition:color .3s,border-color .3s}
+.footer a:hover,.footer a:focus-visible{color:var(--candle);border-bottom-color:var(--gold-400)}
+.footer p{color:var(--tan);font-size:.9rem;font-style:italic;margin:0}
+
+/* =====================================================================
+   9. RESPONSIVE
+   ===================================================================== */
+@media (max-width: 900px){
+  .hero__grid{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .hero__text{order:2}
+  .hero .label--left{justify-content:center}
+  .hero .label--left::before{display:block}
+  /* Tall portrait window on phones/tablets */
+  .nook{--win-h:min(84svh, calc((100vw - 2 * var(--gutter) - 44px) / .6)); --seat-h:44px}
+  .stats{grid-template-columns:1fr}
+}
+@media (max-width: 640px){
+  .nav__inner{justify-content:center}
+  .nav ul{gap:1.1rem}
+  .nav a.navlink{font-size:.9rem;letter-spacing:.1em}
+  .nook__surround{inset:-18px -18px calc(var(--seat-h) - 6px)}
+  .seat{margin-inline:-18px}
+  .sill{margin-inline:-12px}
+  .candle{transform:scale(.8);transform-origin:50% 100%}
+  .shelf__books{height:250px}
+  .spine__title{font-size:.9rem}
+  .book__spread{grid-template-columns:1fr}
+  .book__spread::after{display:none}
+  .page--left{border-radius:3px 3px 0 0;background-image:var(--grain-paper), linear-gradient(180deg, transparent 85%, rgba(60,40,20,.2))}
+  .page--right{border-radius:0 0 3px 3px;background-image:var(--grain-paper), linear-gradient(180deg, rgba(60,40,20,.22), transparent 14%)}
+  .card{rotate:0deg}
+  .field{grid-template-columns:1fr;gap:.2rem}
+  .stamp{right:.8rem;top:auto;bottom:4.6rem}
+}
+
+/* =====================================================================
+   10. REDUCED MOTION — no flicker, fog drift, particles or reveals
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .candle__flame,.candle__glow,.fog,.mote{animation:none!important}
+  .motes{display:none}
+  .js .reveal{opacity:1;transform:none;transition:none}
+  .spine,.btn,.btn svg{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Shared SVG defs: the cusped arch shape used to clip the window.
+     Drawn in a 300×500 box, then scaled to the element's bounding box. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="arch-clip" clipPathUnits="objectBoundingBox">
+      <path transform="scale(.0033333 .002)" d="M0 500V180A36 36 0 0 1 10 120A38 38 0 0 1 42 66A38 38 0 0 1 95 30A34 34 0 0 1 150 6A34 34 0 0 1 205 30A38 38 0 0 1 258 66A38 38 0 0 1 290 120A36 36 0 0 1 300 180V500Z"/>
+    </clipPath>
+  </defs>
+</svg>
+
+<!-- ============================ NAV ============================ -->
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a class="brand" href="home.html" aria-label="Shelf Life home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2c2.2 3 3 5.2 0 9-3-3.8-2.2-6 0-9z" fill="#ffcf7a"/><rect x="10" y="12" width="6" height="10" rx="1" fill="#efe6d2"/><path d="M5 24h16" stroke="#b8924a" stroke-width="1.5"/></svg>
+      Shelf Life <small>II</small>
+    </a>
+    <nav aria-label="Main">
+      <ul>
+        <!-- CONTENT: nav links. index.html is the existing bookshelf app. -->
+        <li><a class="navlink" href="index.html">The Shelf</a></li>
+        <li><a class="navlink" href="#about">Preface</a></li>
+        <li><a class="navlink" href="#join">Library Card</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================ HERO ============================ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div class="hero__text reveal">
+      <p class="label label--left">Volume II · A Reading Nook</p>
+      <h1 id="hero-title">Shelf Life <em>by candlelight</em></h1>
+      <!-- CONTENT: tagline -->
+      <p class="hero__tagline">Pull up a cushion by the window. Every book you've read, and every one still waiting, is kept on the shelf.</p>
+      <!-- CONTENT: call to action -->
+      <a class="btn" href="index.html">
+        Enter the Bookshelf
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <div class="nook" aria-hidden="true">
+      <div class="nook__surround"></div>
+      <div class="window" id="window">
+        <div class="window__sky"></div>
+        <div class="trees trees--far" data-depth=".22"><svg viewBox="0 0 600 1300" preserveAspectRatio="xMidYMax slice" id="trees-far"></svg></div>
+        <div class="fog fog--1" data-depth=".16"></div>
+        <div class="trees trees--mid" data-depth=".13"><svg viewBox="0 0 600 1300" preserveAspectRatio="xMidYMax slice" id="trees-mid"></svg></div>
+        <div class="fog fog--2" data-depth=".09"></div>
+        <div class="trees trees--near" data-depth=".05"><svg viewBox="0 0 600 1300" preserveAspectRatio="xMidYMax slice" id="trees-near"></svg></div>
+        <div class="window__photo" data-depth=".1"></div>
+        <div class="fog fog--3"></div>
+        <div class="window__glass"></div>
+      </div>
+      <!-- Frame: dark moulding, a gold hairline, and an inner shadow -->
+      <svg class="window__frame" viewBox="0 0 300 500" preserveAspectRatio="none">
+        <path d="M0 500V180A36 36 0 0 1 10 120A38 38 0 0 1 42 66A38 38 0 0 1 95 30A34 34 0 0 1 150 6A34 34 0 0 1 205 30A38 38 0 0 1 258 66A38 38 0 0 1 290 120A36 36 0 0 1 300 180V500" stroke="#1a120c" stroke-width="26"/>
+        <path d="M0 500V180A36 36 0 0 1 10 120A38 38 0 0 1 42 66A38 38 0 0 1 95 30A34 34 0 0 1 150 6A34 34 0 0 1 205 30A38 38 0 0 1 258 66A38 38 0 0 1 290 120A36 36 0 0 1 300 180V500" stroke="#3d2a1c" stroke-width="18"/>
+        <path d="M0 500V180A36 36 0 0 1 10 120A38 38 0 0 1 42 66A38 38 0 0 1 95 30A34 34 0 0 1 150 6A34 34 0 0 1 205 30A38 38 0 0 1 258 66A38 38 0 0 1 290 120A36 36 0 0 1 300 180V500" stroke="#b8924a" stroke-width="1.5"/>
+      </svg>
+      <div class="motes" id="motes"></div>
+      <div class="sill"></div>
+      <div class="seat"></div>
+      <div class="candle">
+        <div class="candle__glow"></div>
+        <div class="candle__flame"></div>
+        <div class="candle__wick"></div>
+        <div class="candle__wax"></div>
+        <svg class="candle__holder" viewBox="0 0 58 32"><defs><linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#5a431c"/><stop offset=".35" stop-color="#d4af6a"/><stop offset=".6" stop-color="#9c7a3a"/><stop offset="1" stop-color="#4a3616"/></linearGradient></defs><path d="M15 0h28l-3 6H18z" fill="url(#brass)"/><rect x="25" y="6" width="8" height="12" fill="url(#brass)"/><ellipse cx="29" cy="20" rx="10" ry="3" fill="url(#brass)"/><path d="M9 28c4-6 36-6 40 0v2H9z" fill="url(#brass)"/><ellipse cx="29" cy="30" rx="27" ry="2.2" fill="#3a2a12"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ BOOKSHELF ============================ -->
+<section class="shelf-section" id="shelf" aria-labelledby="shelf-title">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="label">The Second Shelf</p>
+      <h2 id="shelf-title">Lately on the Shelf</h2>
+      <p class="lede">The volumes you've been reaching for. Choose a spine to take it down.</p>
+    </div>
+
+    <div class="bookcase reveal">
+      <div class="shelf">
+        <div class="shelf__scroll" tabindex="0" role="region" aria-label="Recent books, scrolls sideways">
+          <!-- CONTENT: placeholder books. Edit titles/authors; tune each spine with
+               --h (height), --w (width) and --c (leather colour from the tokens). -->
+          <ul class="shelf__books">
+            <li><a class="spine" href="index.html" style="--h:92%;--w:50px;--c:var(--leather-oxblood)"><span class="spine__title">Jane Eyre</span><span class="spine__author">Brontë</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:97%;--w:58px;--c:var(--leather-green)"><span class="spine__title">Middlemarch</span><span class="spine__author">Eliot</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:84%;--w:42px;--c:var(--leather-navy)"><span class="spine__title">Wuthering Heights</span><span class="spine__author">Brontë</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:88%;--w:46px;--c:var(--leather-tan)"><span class="spine__title">The Odyssey</span><span class="spine__author">Homer</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:80%;--w:38px;--c:var(--leather-plum)"><span class="spine__title">Rebecca</span><span class="spine__author">du Maurier</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:94%;--w:54px;--c:var(--leather-black)"><span class="spine__title">Frankenstein</span><span class="spine__author">Shelley</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:90%;--w:48px;--c:var(--leather-emerald)"><span class="spine__title">Great Expectations</span><span class="spine__author">Dickens</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:86%;--w:40px;--c:var(--leather-brown)"><span class="spine__title">Mrs Dalloway</span><span class="spine__author">Woolf</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:96%;--w:56px;--c:var(--leather-oxblood)"><span class="spine__title">Moby-Dick</span><span class="spine__author">Melville</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:82%;--w:44px;--c:var(--leather-navy)"><span class="spine__title">Persuasion</span><span class="spine__author">Austen</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:91%;--w:46px;--c:var(--leather-green)"><span class="spine__title">Dracula</span><span class="spine__author">Stoker</span></a></li>
+            <li><a class="spine" href="index.html" style="--h:87%;--w:50px;--c:var(--leather-tan)"><span class="spine__title">Little Women</span><span class="spine__author">Alcott</span></a></li>
+            <li aria-hidden="true"><span class="bookend"></span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="shelf__board"></div>
+    </div>
+
+    <!-- CONTENT: placeholder reading stats -->
+    <div class="stats">
+      <article class="velvet reveal">
+        <div class="velvet__label">Now Reading</div>
+        <div class="velvet__value">Jane Eyre</div>
+        <p class="velvet__note">Page 214 of 532</p>
+      </article>
+      <article class="velvet reveal">
+        <div class="velvet__label">This Year</div>
+        <div class="velvet__value">23 <span style="font-size:.5em;color:var(--tan)">of 40</span></div>
+        <p class="velvet__note">Seventeen to go before the snow</p>
+      </article>
+      <article class="velvet reveal">
+        <div class="velvet__label">On the Shelves</div>
+        <div class="velvet__value">148</div>
+        <p class="velvet__note">Across six well-loved shelves</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ ABOUT (open book) ============================ -->
+<section class="about" id="about" aria-labelledby="about-title">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="label">Preface</p>
+      <h2 id="about-title">A Quiet Corner for Every Book</h2>
+    </div>
+
+    <div class="book reveal">
+      <div class="book__spread">
+        <article class="page page--left">
+          <p class="page__kicker">Chapter the First</p>
+          <h3>Why Shelf Life</h3>
+          <!-- CONTENT: about text -->
+          <p class="dropcap">Some books we race through; others we carry for years. Shelf Life is a place to keep them all: the ones you've finished, the one open on the cushion beside you, and the long list still waiting for a rainy evening.</p>
+          <p class="soft">No noise, no feeds. Just your library, set out on wooden shelves the way you'd keep it at home.</p>
+          <span class="page__num">ii</span>
+        </article>
+        <article class="page page--right">
+          <svg class="fleuron" viewBox="0 0 90 20" aria-hidden="true"><path d="M0 10h30M60 10h30" stroke="currentColor"/><path d="M45 3c4 3 4 11 0 14-4-3-4-11 0-14zM45 10c-5-4-10-4-12 0 2 4 7 4 12 0zm0 0c5-4 10-4 12 0-2 4-7 4-12 0z" fill="currentColor"/></svg>
+          <h3>What Waits Inside</h3>
+          <ul class="page__list">
+            <li><strong>Shelves.</strong> Every book as a spine you can take down and open.</li>
+            <li><strong>A reading log.</strong> Dates, pages, and the notes you scribbled in the margins.</li>
+            <li><strong>A yearly goal.</strong> A gentle count, never a race.</li>
+            <li><strong>Goodreads import.</strong> Bring your library with you in one go.</li>
+          </ul>
+          <p><a href="index.html">Turn to the bookshelf →</a></p>
+          <span class="page__num">iii</span>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ============================ LIBRARY CARD ============================ -->
+<section class="join" id="join" aria-labelledby="join-title">
+  <div class="wrap">
+    <div class="reveal">
+      <p class="label">The Reading Room</p>
+      <h2 id="join-title">Take a Library Card</h2>
+      <p class="lede">A letter now and then: new rooms, new shelves, and what we've been reading.</p>
+    </div>
+
+    <!-- This form doesn't send anything yet. Wire it up in the script at the bottom (see "LIBRARY CARD"). -->
+    <form class="card reveal" id="card" novalidate>
+      <div class="card__head"><span>Shelf Life Reading Room</span><span>No. 0002</span></div>
+      <h3>A note from the librarian</h3>
+      <p>Sign your name below and we'll send word when something new arrives on the shelves.</p>
+      <div class="field">
+        <label for="card-name">Borrower</label>
+        <input id="card-name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
+      </div>
+      <div class="field">
+        <label for="card-email">Post to</label>
+        <input id="card-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      </div>
+      <div class="card__actions">
+        <button class="stamp-btn" type="submit">Stamp my card</button>
+        <p class="card__fine">One letter a month at most. Unsubscribe with a single click.</p>
+      </div>
+      <p class="card__msg" id="card-msg" role="status" aria-live="polite"></p>
+      <div class="stamp" aria-hidden="true">Admitted<small id="stamp-date"></small></div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================ FOOTER ============================ -->
+<footer class="footer">
+  <div class="wrap">
+    <svg class="ornament" viewBox="0 0 340 24" aria-hidden="true">
+      <path d="M0 12h130M210 12h130" stroke="currentColor" stroke-width="1"/>
+      <path d="M124 12l6-4 6 4-6 4zM204 12l6-4 6 4-6 4z" fill="currentColor"/>
+      <path d="M170 2c5 4 5 16 0 20-5-4-5-16 0-20zM170 12c-7-6-15-6-20 0 5 6 13 6 20 0zm0 0c7-6 15-6 20 0-5 6-13 6-20 0z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <circle cx="170" cy="12" r="2" fill="currentColor"/>
+    </svg>
+    <ul>
+      <li><a href="index.html">The Shelf</a></li>
+      <li><a href="#about">Preface</a></li>
+      <li><a href="#join">Library Card</a></li>
+      <li><a href="#main">Back to the Window</a></li>
+    </ul>
+    <p>© 2026 Shelf Life · Read slowly, by candlelight.</p>
+  </div>
+</footer>
+
+<script>
+/* ======================================================================
+   Shelf Life home — small, dependency-free scripts.
+   ====================================================================== */
+document.documentElement.classList.add('js');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- Misty forest: procedural tree silhouettes (seeded, so the
+   forest looks the same on every visit). Tweak colours/counts in LAYERS. */
+function seeded(seed){return function(){seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+const f = n => Math.round(n*10)/10;
+
+function growTree(rnd, x, y, len, width, depth, spread, leafFrom, leafSize){
+  let wood = '', leaves = '';
+  (function branch(x1, y1, a, l, w, d){
+    const x2 = x1 + Math.cos(a)*l, y2 = y1 + Math.sin(a)*l;
+    const w2 = Math.max(w*.68, .7), nx = -Math.sin(a), ny = Math.cos(a);
+    // tapered quad for this branch segment (+ a round knuckle to hide joins)
+    wood += `M${f(x1+nx*w/2)} ${f(y1+ny*w/2)}L${f(x2+nx*w2/2)} ${f(y2+ny*w2/2)}L${f(x2-nx*w2/2)} ${f(y2-ny*w2/2)}L${f(x1-nx*w/2)} ${f(y1-ny*w/2)}Z`;
+    const r0 = w2/2; wood += `M${f(x2-r0)} ${f(y2)}a${f(r0)} ${f(r0)} 0 1 0 ${f(2*r0)} 0a${f(r0)} ${f(r0)} 0 1 0 ${f(-2*r0)} 0Z`;
+    if (d <= leafFrom){
+      for (let i = 0; i < 2; i++){
+        const r = leafSize*(.5 + rnd()*.7), cx = x2 + (rnd()-.5)*l*.9, cy = y2 + (rnd()-.6)*l*.7;
+        leaves += `M${f(cx-r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2*r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2*r)} 0Z`;
+      }
+    }
+    if (d === 0) return;
+    const kids = rnd() < .28 ? 3 : 2;
+    for (let i = 0; i < kids; i++){
+      const side = kids === 2 ? (i ? 1 : -1) : i - 1;
+      branch(x2, y2, a + side*spread*(.55 + rnd()*.6) + (rnd()-.5)*.3, l*(.7 + rnd()*.12), w2, d-1);
+    }
+  })(x, y, -Math.PI/2 + (rnd()-.5)*.18, len, width, depth);
+  return {wood, leaves};
+}
+
+const LAYERS = [
+  { id:'trees-far',  seed:11, count:15, len:[120,190], width:7,  depth:6, spread:.42, wood:'#a9c0b5', leaf:'#b8cbc0', leafOp:.55, leafFrom:2, leafSize:16, base:[1150,1215] },
+  { id:'trees-mid',  seed:23, count:7,  len:[170,240], width:13, depth:7, spread:.45, wood:'#6c8a7f', leaf:'#7f9f8c', leafOp:.5,  leafFrom:2, leafSize:15, base:[1250,1290] },
+  { id:'trees-near', seed:41, count:0,  wood:'#22352d', leaf:'#2f5340', leafOp:.42, leafFrom:1, leafSize:9,
+    trees:[ {x:470, len:250, width:40, depth:9, spread:.36}, {x:-10, len:200, width:26, depth:8, spread:.4} ] }
+];
+
+function drawForest(){
+  const NS = 'http://www.w3.org/2000/svg';
+  LAYERS.forEach(L => {
+    const svg = document.getElementById(L.id); if (!svg) return;
+    const rnd = seeded(L.seed);
+    let wood = '', leaves = '';
+    const specs = L.trees || Array.from({length:L.count}, (_, i) => ({
+      x: (i + .2 + rnd()*.6) * (600 / L.count),
+      len: L.len[0] + rnd()*(L.len[1]-L.len[0]),
+      width: L.width*(.7 + rnd()*.5), depth: L.depth, spread: L.spread,
+      y: L.base[0] + rnd()*(L.base[1]-L.base[0])
+    }));
+    specs.forEach(s => {
+      const t = growTree(rnd, s.x, s.y || 1300, s.len, s.width, s.depth, s.spread, L.leafFrom, L.leafSize);
+      wood += t.wood; leaves += t.leaves;
+    });
+    const mk = (d, fill, op) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', fill); if (op) p.setAttribute('fill-opacity', op); svg.appendChild(p); };
+    mk(leaves, L.leaf, L.leafOp * .6);
+    mk(wood, L.wood);
+    mk(leaves, L.leaf, L.leafOp);
+    if (L.id === 'trees-near'){ // undergrowth along the bottom of the window
+      let bush = ''; for (let i = 0; i < 14; i++){ const r = 40 + rnd()*50, cx = i*46 + rnd()*20; bush += `M${f(cx-r)} 1300a${f(r)} ${f(r*.8)} 0 0 1 ${f(2*r)} 0Z`; }
+      mk(bush, '#1f3328');
+    }
+  });
+}
+drawForest();
+
+/* ---------- Dust motes drifting in the window light */
+function makeMotes(){
+  const box = document.getElementById('motes'); if (!box || reduceMotion.matches) return;
+  for (let i = 0; i < 16; i++){
+    const m = document.createElement('span');
+    m.className = 'mote';
+    m.style.cssText = `left:${10+Math.random()*80}%;top:${35+Math.random()*60}%;--s:${(1.5+Math.random()*2.5).toFixed(1)}px;--d:${(14+Math.random()*14).toFixed(1)}s;--delay:${(-Math.random()*20).toFixed(1)}s;--dx:${(Math.random()*40-20).toFixed(0)}px;--o:${(.18+Math.random()*.25).toFixed(2)}`;
+    box.appendChild(m);
+  }
+}
+makeMotes();
+
+/* ---------- Parallax: inner window layers move at different speeds */
+(function parallax(){
+  if (reduceMotion.matches) return;
+  const layers = [...document.querySelectorAll('#window [data-depth]')];
+  const hero = document.querySelector('.hero');
+  let ticking = false;
+  function update(){
+    ticking = false;
+    const y = window.scrollY;
+    if (y > hero.offsetTop + hero.offsetHeight) return; // hero is off-screen
+    layers.forEach(el => { el.style.transform = `translate3d(0, ${(y * parseFloat(el.dataset.depth)).toFixed(1)}px, 0)`; });
+  }
+  addEventListener('scroll', () => { if (!ticking){ ticking = true; requestAnimationFrame(update); } }, {passive:true});
+  update();
+})();
+
+/* ---------- Fade-and-rise reveals */
+(function reveals(){
+  const els = document.querySelectorAll('.reveal');
+  if (reduceMotion.matches || !('IntersectionObserver' in window)){ els.forEach(e => e.classList.add('is-visible')); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting){ en.target.classList.add('is-visible'); io.unobserve(en.target); }
+  }), {threshold:.15, rootMargin:'0px 0px -40px 0px'});
+  els.forEach(e => io.observe(e));
+})();
+
+/* ---------- LIBRARY CARD: front-end only. Replace the marked block with a
+   fetch() to your mailing-list provider when you have one. */
+(function libraryCard(){
+  const form = document.getElementById('card'); if (!form) return;
+  const msg = document.getElementById('card-msg');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = form.elements.name, email = form.elements.email;
+    if (!name.value.trim()){ msg.textContent = 'Please sign your name on the card.'; name.focus(); return; }
+    if (!email.validity.valid){ msg.textContent = 'That address doesn’t look quite right.'; email.focus(); return; }
+    /* ---- send to your provider here ---- */
+    document.getElementById('stamp-date').textContent = new Date().toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+    form.classList.add('is-stamped');
+    msg.textContent = `Welcome to the reading room, ${name.value.trim().split(' ')[0]}.`;
+  });
+})();
+</script>
+</body>
+</html>
