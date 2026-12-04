@@ -794,6 +794,56 @@ def brass_worn(name):
     M.set("Base Color", col); M.set("Specular Tint", col)
     M.L.new(M.rng(M.noise(co, 90, 4, 0.6), 0.35, 0.7, 0.32, 0.5), M.b.inputs["Roughness"])
     return M.m
+# (2026-12-04) Her bought caster (decor/casterwheel/casterwheel_EL.glb: one 650k-face scan, 4k PBR, an "EL" brass
+# housing with its wheel between two cast side plates), decimated to CASTER_FACES. As in her photo of a real one, it
+# stands against the stile's outer side face by its straight flat back (the lug at its top too), the stile running on
+# down to just off the floor, the curved body standing out to the side, the wheel on the floor. Native: plates face +-y (squared up here: the scan sits a few degrees off), straight
+# flange toward -x, curve toward +x. Metal is unlinked outside beauty mode, as the lantern's (the bake drops glossy).
+CASTER_GLB = os.path.join(os.path.dirname(PROPS_PY), "decor", "casterwheel", "casterwheel_EL.glb")
+CASTER_S = float(os.environ.get("CASTER_S", 1.1))      # scale: about 17 cm tall
+CASTER_SINK = float(os.environ.get("CASTER_SINK", 0.006))   # into the leg: the screw heads on its back sit in the wood
+_CASTER = {}
+def _caster_master():
+    if "me" in _CASTER: return _CASTER["me"]
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=CASTER_GLB)
+    new = [o for o in bpy.data.objects if o not in before]
+    src = next(o for o in new if o.type == "MESH")
+    md = src.modifiers.new("dec", "DECIMATE"); md.ratio = min(1.0, float(os.environ.get("CASTER_FACES", 20000))/len(src.data.polygons))
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(src.evaluated_get(dg)); me.name = "ladder_caster"
+    me.transform(src.matrix_world)
+    pn = Vector()                                       # the plates' mean normal: square them to +-y
+    for p in me.polygons:
+        if abs(p.normal.y) > 0.7: pn += p.normal*p.area*(1 if p.normal.y > 0 else -1)
+    me.transform(pn.normalized().rotation_difference(Vector((0, 1, 0))).to_matrix().to_4x4())
+    for p in me.polygons: p.use_smooth = True
+    m = me.materials[0]; m.name = "ladder_caster_brass"     # (nook.py SHINE: brass)
+    N, L = m.node_tree.nodes, m.node_tree.links
+    uvn = N.new("ShaderNodeUVMap"); uvn.uv_map = me.uv_layers[0].name   # (the bake adds its own UVs: keep the scan's)
+    for t in [n for n in N if n.type == "TEX_IMAGE"]: L.new(uvn.outputs[0], t.inputs[0])
+    bsdf = next(n for n in N if n.type == "BSDF_PRINCIPLED")
+    if MODE != "beauty" and bsdf.inputs["Metallic"].links:
+        L.remove(bsdf.inputs["Metallic"].links[0]); bsdf.inputs["Metallic"].default_value = 0.0
+        L.new(bsdf.inputs["Base Color"].links[0].from_socket, bsdf.inputs["Specular Tint"])
+    for o in new: bpy.data.objects.remove(o, do_unlink=True)
+    _CASTER["me"] = me
+    return me
+def caster(x, side, foot, dn, n, face):
+    """The caster against a stile's outer side face (`side`: outward; the stile SW wide), its straight flat back
+    edge flat on the leg and its curve out to the side, plates facing the room and the wall, centred on the
+    stile's depth (`face`: half of it, along `n`), tilted with the stile (`dn` up it), wheel on the floor."""
+    o = bpy.data.objects.new("ladder_caster", _caster_master().copy()); sc.collection.objects.link(o)
+    X = side.normalized(); Z = dn.normalized(); Y = Z.cross(X)                 # (Y: the plates' normal, ~+-n)
+    R = Matrix((X, Y, Z)).transposed().to_4x4() @ Matrix.Scale(CASTER_S, 4)
+    vs = [R @ v.co for v in o.data.vertices]
+    sx = side.x
+    t = Vector((sx*((x*sx + 0.025 - CASTER_SINK) - min(v.x*sx for v in vs)), 0, 0))   # its flat back on the leg's side
+    t += n*(foot.dot(n) - (min(v.dot(n) for v in vs) + max(v.dot(n) for v in vs))/2)   # centred on the leg's depth
+    o.matrix_world = Matrix.Translation(t) @ R
+    vz = min((o.matrix_world @ v.co).z for v in o.data.vertices)
+    o.matrix_world = Matrix.Translation(-Z*(vz/Z.z)) @ o.matrix_world        # slid down the stile: wheel on the floor
+    return o
 def ladder():
     """(2026-12-04, after her reference) Walnut stiles and broad flat treads with softly rounded edges, each stile
     stepping down into a brass shoe that holds a small dark caster in a brass fork with a scroll bracket; polished
@@ -805,7 +855,8 @@ def ladder():
     TY = Mat("ladder_tyre"); TY.set("Base Color", (0.022, 0.019, 0.017)); TY.set("Roughness", 0.75); TY = TY.m
     ry, rz = globals().get("RAIL_Y", BD + 0.055), globals().get("RAIL_Z", 2.89); rr = globals().get("RAIL_R", 0.0125)
     W, SW, ST_ = 0.46, 0.05, 0.032                         # outer width, stile width (x) and thickness
-    WR, Z0 = 0.03, 0.105                                   # caster wheel radius; where the shoe starts (stile foot)
+    SCAN = os.path.exists(CASTER_GLB)                      # her bought caster (else the modelled shoe and fork)
+    WR, Z0 = 0.03, (0.02 if SCAN else 0.105)          # wheel radius; the stile's foot (just off the floor, beside its caster)
     bot_y, top_y, top_z = ry + 0.80, ry + 0.035, rz + 0.09
     parts = []
     def along(t, x):                                     # a point on a stile's centre line, t 0 (foot) .. 1 (top)
@@ -822,23 +873,25 @@ def ladder():
         hk = [Vector((x, ry, rz)) + Vector((0, (rr + 0.011)*math.cos(math.radians(a)), (rr + 0.011)*math.sin(math.radians(a)))) for a in range(-40, 215, 15)]
         hk = [along(0.985, x)] + hk
         parts.append(rope("ladder_hook", hk, 0.007, BR, 10, closed=False) or bpy.data.objects[-1])
+        if SCAN: parts.append(caster(x, side, along(0, x), dn, n, ST_/2))   # (2026-12-04: in place of the shoe, fork and scroll below)
         # the foot: the stile steps down into a brass shoe (the shoe, then a collar), on a fork round the caster
-        parts.append(beam("ladder_shoe", along(0, x) - dn*0.012, along(0.045, x), SW + 0.008, ST_ + 0.008, BW_, 0.004, 2))
-        parts.append(beam("ladder_shoe", along(0.045, x), along(0.052, x), SW + 0.012, ST_ + 0.012, BW_, 0.003, 2))
-        foot = along(0, x) - dn*0.012
-        wc = Vector((x, foot.y, WR))                       # the wheel's centre, right under the foot
-        for k in (-1, 1):                                  # the fork's two cheeks, either side of the wheel
-            c = Vector((0, k*0.013, 0))
-            parts.append(beam("ladder_fork", wc + c - Vector((0, 0, 0.004)), foot + c + Vector((0, 0, 0.004)), 0.04, 0.004, BW_, 0.0015, 1))
-        parts.append(rod("ladder_wheel", wc - Vector((0, 0.009, 0)), wc + Vector((0, 0.009, 0)), WR, TY, 24, None))
-        parts.append(rod("ladder_hub", wc - Vector((0, 0.0105, 0)), wc + Vector((0, 0.0105, 0)), 0.013, BW_, 16, None))
-        parts.append(rod("ladder_axle", wc - Vector((0, 0.019, 0)), wc + Vector((0, 0.019, 0)), 0.0045, BW_, 10, None))
-        # the scroll bracket on the outer face: from the shoe, down and round in a curl toward the axle
-        sc0 = foot + side*(SW/2 + 0.006) + Vector((0, 0, 0.05)); scr = []
-        for i in range(26):
-            u = i/25; ang = math.radians(100 + 330*u); r = 0.034*(1 - 0.72*u)
-            scr.append(sc0 + Vector((0, -r*math.cos(ang)*0.9, -0.03*u - r*math.sin(ang)*0.75 + 0.02)))
-        parts.append(rope("ladder_scroll", scr, 0.0035, BW_, 8, closed=False) or bpy.data.objects[-1])
+        if not SCAN:
+          parts.append(beam("ladder_shoe", along(0, x) - dn*0.012, along(0.045, x), SW + 0.008, ST_ + 0.008, BW_, 0.004, 2))
+          parts.append(beam("ladder_shoe", along(0.045, x), along(0.052, x), SW + 0.012, ST_ + 0.012, BW_, 0.003, 2))
+          foot = along(0, x) - dn*0.012
+          wc = Vector((x, foot.y, WR))                       # the wheel's centre, right under the foot
+          for k in (-1, 1):                                  # the fork's two cheeks, either side of the wheel
+              c = Vector((0, k*0.013, 0))
+              parts.append(beam("ladder_fork", wc + c - Vector((0, 0, 0.004)), foot + c + Vector((0, 0, 0.004)), 0.04, 0.004, BW_, 0.0015, 1))
+          parts.append(rod("ladder_wheel", wc - Vector((0, 0.009, 0)), wc + Vector((0, 0.009, 0)), WR, TY, 24, None))
+          parts.append(rod("ladder_hub", wc - Vector((0, 0.0105, 0)), wc + Vector((0, 0.0105, 0)), 0.013, BW_, 16, None))
+          parts.append(rod("ladder_axle", wc - Vector((0, 0.019, 0)), wc + Vector((0, 0.019, 0)), 0.0045, BW_, 10, None))
+          # the scroll bracket on the outer face: from the shoe, down and round in a curl toward the axle
+          sc0 = foot + side*(SW/2 + 0.006) + Vector((0, 0, 0.05)); scr = []
+          for i in range(26):
+              u = i/25; ang = math.radians(100 + 330*u); r = 0.034*(1 - 0.72*u)
+              scr.append(sc0 + Vector((0, -r*math.cos(ang)*0.9, -0.03*u - r*math.sin(ang)*0.75 + 0.02)))
+          parts.append(rope("ladder_scroll", scr, 0.0035, BW_, 8, closed=False) or bpy.data.objects[-1])
         # its handrail: in front of the stile, a little inside it; it sweeps back into the stile's face at the
         # bottom and runs straight up to the top
         pts = []
@@ -862,7 +915,7 @@ def ladder():
         parts.append(box("ladder_tread", xs[0] + SW/2 - 0.004, xs[1] - SW/2 + 0.004, c.y - 0.062, c.y + 0.062, z - 0.026, z, WOOD, 0.007))
         z += 0.28
     for o in parts:
-        for f in o.data.polygons: f.use_smooth = o.name.startswith(("ladder_hook", "ladder_wheel", "ladder_hub", "ladder_axle", "ladder_handrail", "ladder_standoff", "ladder_finial", "ladder_scroll"))
+        for f in o.data.polygons: f.use_smooth = o.name.startswith(("ladder_hook", "ladder_wheel", "ladder_hub", "ladder_axle", "ladder_handrail", "ladder_standoff", "ladder_finial", "ladder_scroll", "ladder_caster"))
     return parts, []
 
 # ---------------------------------------------------------------- more sections, for a library that outgrows the shelves
