@@ -476,8 +476,9 @@ def bought_pillows():
         dg = bpy.context.evaluated_depsgraph_get(); ev = co.evaluated_get(dg); me = ev.to_mesh()
         cush_pts = [co.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
     # which pillow, where its bottom edge rests (x out from the window, y along the seat), lean, yaw, roll (degrees)
-    LAYOUT = [("Pillow05", (0.19, YA + 0.34), 13, 18, 2),       # cream, scalloped: at the back by the bookcase
-              ("Pillow04", (0.32, YA + 0.44), 22, 14, -3)]      # the floral print, in front of the cream one
+    # (2026-12-04: the floral one 14 cm further along the seat, both turned 24 degrees more toward the room; was y +0.44, yaw 18, 14)
+    LAYOUT = [("Pillow05", (0.19, YA + 0.34), 13, float(EN("PILLOW_YAW_CREAM", 42)), 2),     # cream, scalloped: at the back by the bookcase
+              ("Pillow04", (0.32, YA + 0.58), 22, float(EN("PILLOW_YAW_FLORAL", 38)), -3)]  # the floral print, in front of the cream one
               # (Pillow01 the striped lumbar and Pillow03 the green ruffled one taken off: she asked, 2026-12-03)
     for n, at, a, yaw, roll in LAYOUT:
         o = got[n]
@@ -521,7 +522,25 @@ def bought_pillows():
         t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(D, "x", "maps", f"{n}_Set012_Diffuse.png"), check_existing=True)
         nm = nt.nodes.new("ShaderNodeTexImage"); nm.image = bpy.data.images.load(os.path.join(D, "x", "maps", f"{n}_Set012_Normal.png"), check_existing=True)
         nm.image.colorspace_settings.name = "Non-Color"; nmap = nt.nodes.new("ShaderNodeNormalMap"); nmap.uv_map = "UVMap"
-        for x in (t, nm): nt.links.new(uv.outputs[0], x.inputs[0])
+        uvo = uv.outputs[0]
+        k = 1.0/float(EN("PRINT_SCALE", 1.7)) if n == "Pillow04" else 1.0
+        if k != 1.0:
+            # the floral print is tiny (a dozen sprigs across): on the page, the pillow a few dozen pixels wide, it
+            # broke up into speckle. Blow it up inside each of the map's four quadrants (front, back and the two
+            # gusset halves each own one), about their centres, so no quadrant borrows another's piece of the print.
+            def mth(op, a, b):
+                x = nt.nodes.new("ShaderNodeMath"); x.operation = op
+                for i, v in enumerate((a, b)):
+                    if isinstance(v, float): x.inputs[i].default_value = v
+                    else: nt.links.new(v, x.inputs[i])
+                return x.outputs[0]
+            sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uvo, sp.inputs[0]); cb = nt.nodes.new("ShaderNodeCombineXYZ")
+            for ax in (0, 1):
+                u2 = mth("MULTIPLY", sp.outputs[ax], 2.0)
+                q = mth("FLOOR", u2, 0.0); f = mth("SUBTRACT", mth("FRACT", u2, 0.0), 0.5)
+                nt.links.new(mth("MULTIPLY", mth("ADD", mth("ADD", q, 0.5), mth("MULTIPLY", f, k)), 0.5), cb.inputs[ax])
+            uvo = cb.outputs[0]
+        for x in (t, nm): nt.links.new(uvo, x.inputs[0])
         nt.links.new(t.outputs["Color"], bs.inputs["Base Color"]); nt.links.new(nm.outputs["Color"], nmap.inputs["Color"])
         nt.links.new(nmap.outputs["Normal"], bs.inputs["Normal"]); bs.inputs["Roughness"].default_value = 0.85
         bs.inputs["Sheen Weight"].default_value = 0.25
@@ -586,7 +605,8 @@ def knit3(name, col, length, width):
     M = Mat(name); N, L = M.N, M.L
     uv = N.new("ShaderNodeUVMap"); uv.uv_map = "UVMap"
     sp = N.new("ShaderNodeSeparateXYZ"); L.new(uv.outputs["UV"], sp.inputs[0])
-    SW, SH = float(EN("STITCH_W", 0.034)), float(EN("STITCH_H", 0.026))
+    # stitch size; was 0.034 x 0.026, which on the page (the throw ~100 px across) read as grain: 2026-12-04 bigger
+    SW, SH = float(EN("STITCH_W", 0.058)), float(EN("STITCH_H", 0.044))
     A = M.op("MULTIPLY", sp.outputs["Y"], width/SW)            # across the wales
     Bc = M.op("MULTIPLY", sp.outputs["X"], length/SH)          # along them, a course per stitch
     a = M.op("SUBTRACT", M.op("FRACT", A), 0.5); b = M.op("SUBTRACT", M.op("FRACT", Bc), 0.5)
@@ -813,7 +833,7 @@ if EN("FRAMES", "1") != "0" and not WALLCAL:
 # light it takes from the sconce. It's in no bake group: it lights and shadows, but is never exported (the page
 # draws the real calendar over it). Built on the window wall like the pictures; vault_decor moves it with them.
 if WALLCAL:
-    CAL_W, CAL_H, CAL_D, CAL_NAIL, CAL_DROP = 0.46, 0.70, 0.022, 1.80, 0.08   # (0.34 x 0.52, its nail at 1.70, until 2026-12-01)
+    CAL_W, CAL_H, CAL_D, CAL_NAIL, CAL_DROP = 0.46, 0.70, 0.022, 1.96, 0.08   # (nail 1.88, then 1.80, until later on 2026-12-04; 0.34 x 0.52, its nail at 1.70, until 2026-12-01)
     _K = CAL_W/0.34                                       # (wallcalendar.js K: the arch keeps its shape)
     def _cal_outline(n=24):
         w, r, ys, sh, H_ = CAL_W/2, 0.018*_K, CAL_H - 0.062*_K, CAL_H - 0.044*_K, CAL_H

@@ -1,23 +1,26 @@
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:94: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:119: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   self.m = bpy.data.materials.new(name); self.m.use_nodes = True
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:209: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:234: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   m = bpy.data.materials.new(name); m.use_nodes = True
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:217: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:242: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   m = bpy.data.materials.new(name); m.use_nodes = True
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:615: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:640: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   m = bpy.data.materials.new(name); m.use_nodes = True
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:705: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-  LINEN = bpy.data.materials.new("linen_shade"); LINEN.use_nodes = True
-00:01.844  io.obj           | ERROR OBJ import: cannot read from MTL file: 'C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\Ceiling\Gothic Vaulted Ceiling.mtl'
 addon_utils.disable: bl_ext.blender_lab.mcp not enabled
+12:45:03 | INFO: Data are loaded, start creating Blender stuff
+12:45:03 | INFO: Blender create Mesh node node_0
+12:45:03 | INFO: glTF import finished in 0.81s
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:119: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  self.m = bpy.data.materials.new(name); self.m.use_nodes = True
+00:07.297  io.obj           | ERROR OBJ import: cannot read from MTL file: 'C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\Ceiling\Gothic Vaulted Ceiling.mtl'
 vault: scale 0.72, springs 2.40, apex 4.97, crown 5.19; alcove y 0.34..3.31, x -0.98..0.02; window y 0.34..3.25, sill 0.83; far columns x 8.40 (stretch 2.92)
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:1061: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:1316: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
   w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
-00:03.875  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:09.344  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
 <string>:166: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-00:04.375  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__89_Composite.jpg'
-00:04.375  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__2138626136_Composite.jpg'
-00:04.375  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__1525_Composite.jpg'
+00:09.812  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__89_Composite.jpg'
+00:09.812  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__2138626136_Composite.jpg'
+00:09.812  io.obj           | WARNING MTL texture map type not supported: 'map_Ka Map__1525_Composite.jpg'
 <string>:371: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 FBX version: 7200
 Error, could not find any file path in  FBXElem(id=b'Texture', props=[4256312944, b'Map #89\x00\x01Texture', b''], props_type=bytearray(b'LSS'), elems=[FBXElem(id=b'Type', props=[b'TextureVideoClip'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Version', props=[202], props_type=bytearray(b'I'), elems=[]), FBXElem(id=b'TextureName', props=[b'Map #89\x00\x01Texture'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Properties70', props=[], props_type=bytearray(b''), elems=[FBXElem(id=b'P', props=[b'3dsMax', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDa', b'int', b'Integer', b'', 720], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDb', b'int', b'Integer', b'', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|SuperClassID', b'int', b'Integer', b'', 3088], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|color', b'ColorAndAlpha', b'', b'A', 0.0, 0.0, 0.0, 1.0], props_type=bytearray(b'SSSSDDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|map', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|rewireMode', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|rewireR', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|rewireG', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|rewireB', b'Integer', b'', b'A', 2], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|rewireA', b'Integer', b'', b'A', 3], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|hueShift', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|saturation', b'Float', b'', b'A', -32.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|tint', b'ColorAndAlpha', b'', b'A', 0.0, 0.0, 0.0, 1.0], props_type=bytearray(b'SSSSDDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|tintStrength', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|lightnessMode', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|contrast', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|brightness', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|exposureMode', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|enableR', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|enableG', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|enableB', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gainRGB', b'Float', b'', b'A', 100.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gainR', b'Float', b'', b'A', 100.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gainG', b'Float', b'', b'A', 100.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gainB', b'Float', b'', b'A', 100.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gammaRGB', b'Float', b'', b'A', 0.8999999761581421], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gammaR', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gammaG', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|gammaB', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|pivotRGB', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|pivotR', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|pivotG', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|pivotB', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|liftRGB', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|liftR', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|liftG', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|liftB', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|parameters|printerLights', b'Float', b'', b'A', 5.0], props_type=bytearray(b'SSSSF'), elems=[])]), FBXElem(id=b'Media', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'FileName', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'RelativeFilename', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'ModelUVTranslation', props=[0.0, 0.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'ModelUVScaling', props=[1.0, 1.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'Texture_Alpha_Source', props=[b'None'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Cropping', props=[0, 0, 0, 0], props_type=bytearray(b'IIII'), elems=[])])
@@ -74,9 +77,7 @@ Error, could not find any file path in  FBXElem(id=b'Texture', props=[4256291344
        Falling back to:  Map #60
 Error, could not find any file path in  FBXElem(id=b'Texture', props=[4256314864, b'Map #59\x00\x01Texture', b''], props_type=bytearray(b'LSS'), elems=[FBXElem(id=b'Type', props=[b'TextureVideoClip'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Version', props=[202], props_type=bytearray(b'I'), elems=[]), FBXElem(id=b'TextureName', props=[b'Map #59\x00\x01Texture'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Properties70', props=[], props_type=bytearray(b''), elems=[FBXElem(id=b'P', props=[b'3dsMax', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDa', b'int', b'Integer', b'', -1413851260], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDb', b'int', b'Integer', b'', 1699234372], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|SuperClassID', b'int', b'Integer', b'', 3088], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filename', b'KString', b'', b'A', b'F:\\Projects\\Pillow012\\archives\\Pillow01_Set012_Normal.png'], props_type=bytearray(b'SSSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|output', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwChannel', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|enviroMapping', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filteringBlur', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwScale', b'Vector', b'', b'A', 1.0, 1.0, 1.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwOffset', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|removedParam', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingU', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingV', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|interpolation', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|realWorldScale', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|alphaSource', b'Integer', b'', b'A', 2], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|monoChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|rgbChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingU', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingV', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingWidth', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingHeight', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingOn', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingMode', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|gamma', b'Float', b'', b'A', -1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeOrigin', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeRadius', b'Float', b'', b'A', 200.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeCameraHeight', b'Float', b'', b'A', 20.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|wAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|useObjectTransform', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|objectTransform', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpace', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpaceStr', b'KString', b'', b'A', b'srgb'], props_type=bytearray(b'SSSSS'), elems=[])]), FBXElem(id=b'Media', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'FileName', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'RelativeFilename', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'ModelUVTranslation', props=[0.0, 0.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'ModelUVScaling', props=[1.0, 1.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'Texture_Alpha_Source', props=[b'None'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Cropping', props=[0, 0, 0, 0], props_type=bytearray(b'IIII'), elems=[])])
        Falling back to:  Map #59
-Error, could not find any file path in  FBXElem(id=b'Texture', props=[4256319184, b'Map #58\x00\x01Texture', b''], props_type=bytearray(b'LSS'), elems=[FBXElem(id=b'Type', props=[b'TextureVideoClip'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Version', props=[202], props_type=bytearray(b'I'), elems=[]), FBXElem(id=b'TextureName', props=[b'Map #58\x00\x01Texture'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Properties70', props=[], props_type=bytearray(b''), elems=[FBXElem(id=b'P', props=[b'3dsMax', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDa', b'int', b'Integer', b'', -1413851260], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDb', b'int', b'Integer', b'', 1699234372], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|SuperClassID', b'int', b'Integer', b'', 3088], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filename', b'KString', b'', b'A', b'F:\\Projects\\Pillow012\\archives\\Pillow01_Set012_IOR.png'], props_type=bytearray(b'SSSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|output', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwChannel', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|enviroMapping', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filteringBlur', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwScale', b'Vector', b'', b'A', 1.0, 1.0, 1.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwOffset', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|removedParam', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingU', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingV', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|interpolation', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|realWorldScale', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|alphaSource', b'Integer', b'', b'A', 2], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|monoChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|rgbChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingU', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingV', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingWidth', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingHeight', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingOn', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingMode', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|gamma', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeOrigin', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeRadius', b'Float', b'', b'A', 200.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeCameraHeight', b'Float', b'', b'A', 20.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|wAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|useObjectTransform', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|objectTransform', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpace', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpaceStr', b'KString', b'', b'A', b'srgb'], props_type=bytearray(b'SSSSS'), elems=[])]), FBXElem(id=b'Media', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'FileName', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'RelativeFilename', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'ModelUVTranslation', props=[0.0, 0.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'ModelUVScaling', props=[1.0, 1.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'Texture_Alpha_Source', props=[b'None'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Cropping', props=[0, 0, 0, 0], props_type=bytearray(b'IIII'), elems=[])])<string>:519: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:94: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
-  self.m = bpy.data.materials.new(name); self.m.use_nodes = True
+Error, could not find any file path in  FBXElem(id=b'Texture', props=[4256319184, b'Map #58\x00\x01Texture', b''], props_type=bytearray(b'LSS'), elems=[FBXElem(id=b'Type', props=[b'TextureVideoClip'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Version', props=[202], props_type=bytearray(b'I'), elems=[]), FBXElem(id=b'TextureName', props=[b'Map #58\x00\x01Texture'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Properties70', props=[], props_type=bytearray(b''), elems=[FBXElem(id=b'P', props=[b'3dsMax', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDa', b'int', b'Integer', b'', -1413851260], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDb', b'int', b'Integer', b'', 1699234372], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|SuperClassID', b'int', b'Integer', b'', 3088], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filename', b'KString', b'', b'A', b'F:\\Projects\\Pillow012\\archives\\Pillow01_Set012_IOR.png'], props_type=bytearray(b'SSSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|output', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwChannel', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|enviroMapping', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|filteringBlur', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwScale', b'Vector', b'', b'A', 1.0, 1.0, 1.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uvwOffset', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|removedParam', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingU', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|tilingV', b'Integer', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|interpolation', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|realWorldScale', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|alphaSource', b'Integer', b'', b'A', 2], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|monoChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|rgbChannelOutput', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingU', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingV', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingWidth', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingHeight', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingOn', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|clippingMode', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|gamma', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeOrigin', b'Vector', b'', b'A', 0.0, 0.0, 0.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeRadius', b'Float', b'', b'A', 200.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|domeCameraHeight', b'Float', b'', b'A', 20.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|wAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|uAngle', b'Float', b'', b'A', 0.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|useObjectTransform', b'Bool', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|objectTransform', b'Reference', b'', b'A'], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpace', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|BitmapTex|colorSpaceStr', b'KString', b'', b'A', b'srgb'], props_type=bytearray(b'SSSSS'), elems=[])]), FBXElem(id=b'Media', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'FileName', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'RelativeFilename', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'ModelUVTranslation', props=[0.0, 0.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'ModelUVScaling', props=[1.0, 1.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'Texture_Alpha_Source', props=[b'None'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Cropping', props=[0, 0, 0, 0], props_type=bytearray(b'IIII'), elems=[])])<string>:520: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 
        Falling back to:  Map #58
 WARNING: material link b'3dsMax|CoronaMtlPb|texmapDiffuse' ignored
@@ -106,27 +107,29 @@ frame 15 z 0.365 0.71 x 0.02 1.09
 frame 40 z 0.241 0.689 x 0.02 1.07
 frame 70 z 0.252 0.696 x 0.02 1.05
 throw z 0.49..0.70 loc (0.25976064801216125, -0.06704902648925781, 0.0) world z 0.4861173927783966
-throw simulated: 70 frames in 16s
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:209: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+throw simulated: 70 frames in 19s
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:234: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   m = bpy.data.materials.new(name); m.use_nodes = True
-bench parts: 28 decor parts: 22
-culled 59 faces from walls
-culled 1663 faces from bookcase
-culled 286 faces from decor
+bench parts: 28 decor parts: 16
+culled 577 faces from walls
+culled 22840 faces from bookcase
+culled 7347 faces from decor
 culled 10093 faces from vault
 culled 4 faces from lwseg0
 culled 4 faces from lwseg1
 culled 4 faces from lwseg2
 culled 4 faces from lwseg3
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:33: DeprecationWarning: 'Scene.compositing_node_group' is expected to be removed in Blender 6.0
+  ng = bpy.data.node_groups.new("denoise", "CompositorNodeTree"); ds.compositing_node_group = ng
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-sun share for floor (16s)
+sun share for floor (44s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-sun share for walls (29s)
+sun share for walls (86s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-sun share for bookcase (40s)
+sun share for bookcase (132s)
 FBX version: 7200
 Error, could not find any file path in  FBXElem(id=b'Texture', props=[2798945804880, b'Map #2138626137\x00\x01Texture', b''], props_type=bytearray(b'LSS'), elems=[FBXElem(id=b'Type', props=[b'TextureVideoClip'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Version', props=[202], props_type=bytearray(b'I'), elems=[]), FBXElem(id=b'TextureName', props=[b'Map #2138626137\x00\x01Texture'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Properties70', props=[], props_type=bytearray(b''), elems=[FBXElem(id=b'P', props=[b'3dsMax', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDa', b'int', b'Integer', b'', 1749183946], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|ClassIDb', b'int', b'Integer', b'', 925065940], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|SuperClassID', b'int', b'Integer', b'', 3088], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb', b'Compound', b'', b''], props_type=bytearray(b'SSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|color', b'Color', b'', b'A', 0.019607843831181526, 0.019607843831181526, 0.019607843831181526], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|colorHdr', b'Vector', b'', b'A', 1.0, 1.0, 1.0], props_type=bytearray(b'SSSSDDD'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|alpha', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|multiplier', b'Float', b'', b'A', 1.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|temperature', b'Float', b'', b'A', 6500.0], props_type=bytearray(b'SSSSF'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|method', b'Integer', b'', b'A', 0], props_type=bytearray(b'SSSSI'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|hexColor', b'KString', b'', b'A', b'#FFFFFF'], props_type=bytearray(b'SSSSS'), elems=[]), FBXElem(id=b'P', props=[b'3dsMax|CoronaColorPb|inputIsLinear', b'Bool', b'', b'A', 1], props_type=bytearray(b'SSSSI'), elems=[])]), FBXElem(id=b'Media', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'FileName', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'RelativeFilename', props=[b''], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'ModelUVTranslation', props=[0.0, 0.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'ModelUVScaling', props=[1.0, 1.0], props_type=bytearray(b'DD'), elems=[]), FBXElem(id=b'Texture_Alpha_Source', props=[b'None'], props_type=bytearray(b'S'), elems=[]), FBXElem(id=b'Cropping', props=[0, 0, 0, 0], props_type=bytearray(b'IIII'), elems=[])])
        Falling back to:  Map #2138626137
@@ -143,12 +146,12 @@ WARNING: material link b'3dsMax|CoronaMtlPb|texmapBump' ignored
 WARNING: material link b'3dsMax|CoronaMtlPb|texmapReflect' ignored
 WARNING: material link b'3dsMax|CoronaMtlPb|texmapBump' ignored
   seat detail: 283124 faces to bake from
-culled 18788 faces from bench_piece
-  seat uv: 16028 soft faces on their own UVs, 1094 smart-projected
+culled 18893 faces from bench_piece
+  seat uv: 15922 soft faces on their own UVs, 1095 smart-projected
 <string>:701: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
 FBX version: 7200
   armchair: scale 1.00, body x -0.93..0.43 y 1.04..2.46, with throw x -0.93..0.50 y 1.04..2.46 z ..0.70; table x -0.90..-0.32 y 0.41..1.00 top 0.603; window wall -0.984
-C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:1139: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+C:\Users\Belinda.ADVANSYS\personal\Shelf Life\blender\nook.py:1394: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   t = bpy.data.materials.new("shine_%g_%g_%g" % c); t.use_nodes = True; nt = t.node_tree
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
@@ -156,243 +159,263 @@ Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked table_rickety (210s)
 Info: Baking map saved to internal image, save it externally or pack it
+baked table_rickety (346s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked table_ornate (231s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked table_ornate (400s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked table_ivanna (253s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked table_ivanna (461s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked lamp_banker (292s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked lamp_banker (534s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked lamp_jar (329s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked lamp_jar (602s)
 Info: Baking map saved to internal image, save it externally or pack it
-baked mug_coffee (350s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked mug_tea (370s)
 Info: Baking map saved to internal image, save it externally or pack it
+baked mug_coffee (646s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked hourglass (390s)
 Info: Baking map saved to internal image, save it externally or pack it
+baked mug_tea (689s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_persian (420s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked hourglass (728s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_heriz (466s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked rug_persian (780s)
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_aubusson (510s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_medallion (549s)
+baked rug_heriz (876s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_kashan (592s)
 Info: Baking map saved to internal image, save it externally or pack it
+baked rug_aubusson (965s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_garden (636s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked rug_medallion (1043s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_trellis (679s)
-13:38.844  image.write      | ERROR OpenImageIO write failed: Could not open file "C:\Users\Belinda.ADVANSYS\personal\Shelf Life\nook\props\rug_agra.webp"
 Info: Baking map saved to internal image, save it externally or pack it
-save blocked, retrying
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked rug_kashan (1133s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_agra (730s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
+baked rug_garden (1236s)
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_oushak (780s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked rug_kilim (821s)
+baked rug_trellis (1332s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked seat_bench (1102s)
+baked rug_agra (1422s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked seat_armchair (1282s)
+baked rug_oushak (1512s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked ladder (1313s)
+baked rug_kilim (1597s)
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
 Info: Baking map saved to internal image, save it externally or pack it
-baked bayext (1388s)
+Info: Baking map saved to internal image, save it externally or pack it
+baked seat_bench (2058s)
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+baked seat_armchair (2328s)
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+baked ladder (2394s)
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+baked bayext (2527s)
 INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
 INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
-19:33:40 | INFO: Starting glTF 2.0 export
-19:33:40 | INFO: Extracting primitive: d_bayext
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_hourglass
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_ladder
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_lamp_banker
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_lamp_jar
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_mug_coffee
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_mug_tea
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_agra
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_aubusson
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_garden
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_heriz
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_kashan
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_kilim
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_medallion
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_oushak
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_persian
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_rug_trellis
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_seat_armchair
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_seat_bench
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_table_ivanna
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_table_ornate
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: d_table_rickety
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: fx_hourglass
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: fx_mug_tea
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_bayext
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_hourglass
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_ladder
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_lamp_banker
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_lamp_jar
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_mug_coffee
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_mug_tea
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_agra
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_aubusson
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_garden
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_heriz
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_kashan
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_kilim
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_medallion
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_oushak
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_persian
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_rug_trellis
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_seat_armchair
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_seat_bench
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_table_ivanna
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_table_ornate
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Extracting primitive: p_table_rickety
-19:33:40 | INFO: Primitives created: 1
-19:33:40 | INFO: Finished glTF 2.0 export in 0.26688647270202637 s
+13:28:33 | INFO: Starting glTF 2.0 export
+13:28:33 | INFO: Extracting primitive: d_bayext
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_hourglass
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_ladder
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_lamp_banker
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_lamp_jar
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_mug_coffee
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_mug_tea
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_agra
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_aubusson
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_garden
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_heriz
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_kashan
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_kilim
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_medallion
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_oushak
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_persian
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_rug_trellis
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_seat_armchair
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_seat_bench
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_table_ivanna
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_table_ornate
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: d_table_rickety
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: fx_hourglass
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: fx_mug_tea
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_bayext
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_hourglass
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_ladder
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_lamp_banker
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_lamp_jar
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_mug_coffee
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_mug_tea
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_agra
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_aubusson
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_garden
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_heriz
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_kashan
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_kilim
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_medallion
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_oushak
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_persian
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_rug_trellis
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_seat_armchair
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_seat_bench
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_table_ivanna
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_table_ornate
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Extracting primitive: p_table_rickety
+13:28:33 | INFO: Primitives created: 1
+13:28:33 | INFO: Finished glTF 2.0 export in 0.2057185173034668 s
 
-exported props (1389s)
+exported props (2527s)
 Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
-OBJ import of 'Gothic+Vaulted+Ceiling.obj' took 61.41 ms
-OBJ import of 'Seat_Pillows_Set_6.obj' took 112.60 ms
+OBJ import of 'Gothic+Vaulted+Ceiling.obj' took 56.45 ms
+OBJ import of 'Seat_Pillows_Set_6.obj' took 105.27 ms

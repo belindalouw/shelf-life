@@ -96,7 +96,15 @@ def bookcase_wood(name, axis, tone_k=1.0):
         if k != "diff": img.colorspace_settings.name = "Non-Color"
         imgs[k] = img
     t = triplanar(M, None, 1.2, axis, "u", imgs=imgs)
-    M.set("Base Color", tone(M, t["diff"], float(os.environ.get("BOOKWOOD_V", 0.6))*tone_k, 0.95, 0.5))   # deepened (her pick)
+    col = tone(M, t["diff"], float(os.environ.get("BOOKWOOD_V", 0.6))*tone_k, 0.95, 0.5)   # deepened (her pick)
+    if os.environ.get("BOOKWOOD_AGE", "1") != "0":
+        # (2026-12-04) aged and hand-rubbed: darker down in the grooves, flutes and the mouldings' hollows (a short
+        # ambient occlusion), a touch warmer and paler on what stands proud, where hands have rubbed it
+        ao = M.N.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = 0.025
+        M.L.new(col, ao.inputs["Color"])
+        col = M.mix(M.rng(ao.outputs["AO"], 0.35, 1.0, 1.0, 0.0), col, (0.45, 0.38, 0.33), "MULTIPLY")
+        col = M.mix(M.rng(ao.outputs["AO"], 0.9, 1.0, 0.0, 0.18), col, (1.25, 1.05, 0.85), "MULTIPLY")
+    M.set("Base Color", col)
     M.set("Roughness", polish(M, 0.30, 0.55, t["rough"]))
     M.b.inputs["Coat Weight"].default_value = 0.35; M.b.inputs["Coat Roughness"].default_value = 0.22
     finish(M, scalar(M, t["disp"]), 0.2, 0.0012)

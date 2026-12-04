@@ -158,3 +158,39 @@ def vault_decor():
         elif n.startswith(("left_wall", "right_wall", "floor")): continue
         elif n in _bc or n.startswith(("bc_", "bk_")) or _shelved(o): moves.append((o, K))
     for o, M in moves: o.matrix_world = M @ o.matrix_world
+    if EN("ALCOVE_PANELS", "1") != "0": alcove_panelling()
+
+def alcove_panelling():
+    """(2026-12-04) Panelling on the alcove's side wall (y = BD, from the window wall's face _X0 to the bookcase,
+    BOOK_DX), framing the calendar and the lantern: a skirting, a low fielded panel under a chair rail, a tall
+    opening round the calendar and the lantern (plain wall inside, a bead moulding round it, so the calendar hangs
+    flat on the wall), and a short fielded panel above, under a capping rail. Stiles run up both ends."""
+    if "bookcase_wood" in globals():
+        MZ, MX = bookcase_wood("bookwood_panel_z", "z"), bookcase_wood("bookwood_panel_x", "x")
+    else: MZ, MX = WZ, WX
+    u0, u1, F = _X0, BOOK_DX, BD                      # the wall, along x, and its face
+    T_ = 0.018                                        # how far the frame stands off the wall
+    SW = 0.07                                         # stile width
+    Z = dict(skirt=0.14, chair0=0.86, chair1=0.93, mid1=1.0, top0=2.58, top1=2.66, cap0=3.24, cap1=3.32)
+    def B(name, xa, xb, ya, yb, za, zb, m, bv=0.003): return add("walls", box("alc_" + name, xa, xb, ya, yb, za, zb, m, bv))
+    B("skirt", u0, u1, F, F + 0.022, 0.0, Z["skirt"], MX, 0.004)
+    B("skirt_cap", u0, u1, F, F + 0.03, Z["skirt"] - 0.012, Z["skirt"] + 0.008, MX, 0.006)
+    for xa in (u0, u1 - SW):
+        B("stile", xa, xa + SW, F, F + T_, Z["skirt"], Z["cap0"], MZ)
+    B("rail", u0 + SW, u1 - SW, F, F + T_, Z["skirt"], Z["skirt"] + 0.06, MX)
+    B("chair", u0, u1, F, F + 0.034, Z["chair0"], Z["chair1"], MX, 0.008)                  # the chair rail
+    B("chair_b", u0, u1, F, F + 0.024, Z["chair1"], Z["chair1"] + 0.02, MX, 0.004)
+    B("rail", u0 + SW, u1 - SW, F, F + T_, Z["chair1"] + 0.02, Z["mid1"], MX)
+    B("rail", u0 + SW, u1 - SW, F, F + T_, Z["top0"], Z["top1"], MX)
+    B("cap", u0, u1, F, F + 0.036, Z["cap0"], Z["cap1"], MX, 0.008)                         # the capping rail
+    B("cap_b", u0, u1, F, F + 0.026, Z["cap0"] - 0.022, Z["cap0"], MX, 0.004)
+    def opening(za, zb, fielded):
+        a, b = u0 + SW, u1 - SW
+        for xa, xb, z0, z1, m in ((a, a + 0.014, za, zb, MZ), (b - 0.014, b, za, zb, MZ), (a, b, za, za + 0.014, MX), (a, b, zb - 0.014, zb, MX)):
+            B("mould", xa, xb, F, F + T_ + 0.004, z0, z1, m, 0.005)                          # the bead round the opening
+        if fielded:
+            B("ground", a, b, F, F + 0.004, za, zb, MZ, 0.0)
+            B("field", a + 0.045, b - 0.045, F, F + 0.014, za + 0.045, zb - 0.045, MZ, 0.011)
+    opening(Z["skirt"] + 0.06, Z["chair0"], True)
+    opening(Z["mid1"], Z["top0"], False)
+    opening(Z["top1"], Z["cap0"] - 0.022, True)

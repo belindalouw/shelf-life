@@ -767,7 +767,7 @@ def seat_armchair():
 # where it stands when baked, and in the room view: at the upright between the second and third sections, past the
 # side table (at the first it stood across the table and the lamp in the room view)
 LADDER_X = float(os.environ.get("LADDER_X", BOOK_DX + ups[2] + UP_W/2 if "ups" in globals() else 1.7))
-def beam(name, p0, p1, w, t, mat):
+def beam(name, p0, p1, w, t, mat, bevel=0.004, segs=2):
     """A board w wide (across x) and t thick, from p0 to p1."""
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0; L = d.length
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
@@ -775,46 +775,94 @@ def beam(name, p0, p1, w, t, mat):
     o = mesh_obj(bm, name); o.data.materials.append(mat)
     z = d.normalized(); x = Vector((1, 0, 0)); y = z.cross(x).normalized(); x = y.cross(z)
     o.matrix_world = Matrix.Translation(p0) @ Matrix((x, y, z)).transposed().to_4x4()
-    md = o.modifiers.new("bv", "BEVEL"); md.width = 0.004; md.segments = 2
+    if bevel: md = o.modifiers.new("bv", "BEVEL"); md.width = bevel; md.segments = segs
     return o
+def brass_polished(name):
+    """(2026-12-04) The handrails' brass: classic yellow-gold, hand-rubbed, deeper amber in patches, fine handling marks."""
+    M = Mat(name); co = M.coords((1, 1, 1))
+    amber = M.rng(M.noise(co, 9, 4, 0.55), 0.45, 0.75, 0.0, 0.55)
+    col = M.mix(amber, (0.46, 0.30, 0.065), (0.29, 0.165, 0.035))
+    M.set("Base Color", col); M.set("Specular Tint", col)       # (the bake keeps it dielectric: a gold, not white, shine)
+    M.L.new(M.rng(M.noise(co, 220, 3, 0.7), 0.35, 0.7, 0.2, 0.32), M.b.inputs["Roughness"])
+    return M.m
+def brass_worn(name):
+    """(2026-12-04) The feet's brass: warmer and softer, rubbed paler where shoes and hands catch it, darker in the hollows."""
+    M = Mat(name); co = M.coords((1, 1, 1))
+    rub = M.rng(M.noise(co, 40, 5, 0.6), 0.5, 0.72, 0.0, 0.6)
+    col = M.mix(rub, (0.27, 0.16, 0.045), (0.40, 0.26, 0.075))
+    col = M.mix(M.rng(M.noise(co, 14, 3, 0.5), 0.55, 0.8, 0.0, 0.5), col, (0.11, 0.06, 0.018))
+    M.set("Base Color", col); M.set("Specular Tint", col)
+    M.L.new(M.rng(M.noise(co, 90, 4, 0.6), 0.35, 0.7, 0.32, 0.5), M.b.inputs["Roughness"])
+    return M.m
 def ladder():
+    """(2026-12-04, after her reference) Walnut stiles and broad flat treads with softly rounded edges, each stile
+    stepping down into a brass shoe that holds a small dark caster in a brass fork with a scroll bracket; polished
+    brass handrails in front of the stiles, sweeping back into them at the bottom and flaring out at the top, held
+    on standoffs with brass mounting plates on the wood; brass hooks over the rail."""
     WOOD = bookcase_wood("ladder_wood", "z") if "bookcase_wood" in globals() else walnut("ladder_wood", "z")
-    BR = brass("ladder_brass")
+    BR = rail_brass() if "rail_brass" in globals() else brass_polished("ladder_brass")   # (the lantern's brass, as the shelf rail)
+    BW_ = brass_worn("ladder_brass_worn")
+    TY = Mat("ladder_tyre"); TY.set("Base Color", (0.022, 0.019, 0.017)); TY.set("Roughness", 0.75); TY = TY.m
     ry, rz = globals().get("RAIL_Y", BD + 0.055), globals().get("RAIL_Z", 2.89); rr = globals().get("RAIL_R", 0.0125)
     W, SW, ST_ = 0.46, 0.05, 0.032                         # outer width, stile width (x) and thickness
+    WR, Z0 = 0.03, 0.105                                   # caster wheel radius; where the shoe starts (stile foot)
     bot_y, top_y, top_z = ry + 0.80, ry + 0.035, rz + 0.09
     parts = []
-    def along(t, x):                                     # a point on a stile's centre line, t 0 (floor) .. 1 (top)
-        return Vector((x, bot_y + (top_y - bot_y)*t, 0.05 + (top_z - 0.05)*t))
-    d = along(1, 0) - along(0, 0); dn = d.normalized()
+    def along(t, x):                                     # a point on a stile's centre line, t 0 (foot) .. 1 (top)
+        return Vector((x, bot_y + (top_y - bot_y)*t, Z0 + (top_z - Z0)*t))
+    d = along(1, 0) - along(0, 0); dn = d.normalized(); SL = d.length
     n = Vector((1, 0, 0)).cross(dn).normalized()           # out of the ladder's face, toward the room
     if n.y < 0: n = -n
+    def ss(a, b, t): u = min(1.0, max(0.0, (t - a)/(b - a))); return u*u*(3 - 2*u)
     xs = [LADDER_X - W/2 + SW/2, LADDER_X + W/2 - SW/2]
     for x in xs:
-        parts.append(beam("ladder_stile", along(0, x), along(1, x), SW, ST_, WOOD))
+        side = Vector((1 if x > LADDER_X else -1, 0, 0))
+        parts.append(beam("ladder_stile", along(0, x), along(1, x), SW, ST_, WOOD, 0.007, 3))
         # its brass hook: up from the stile's top and over the rail, down its back
         hk = [Vector((x, ry, rz)) + Vector((0, (rr + 0.011)*math.cos(math.radians(a)), (rr + 0.011)*math.sin(math.radians(a)))) for a in range(-40, 215, 15)]
         hk = [along(0.985, x)] + hk
         parts.append(rope("ladder_hook", hk, 0.007, BR, 10, closed=False) or bpy.data.objects[-1])
-        # its caster, on an axle through the stile's foot (front to back), so it rolls along the rail, side to side
-        parts.append(rod("ladder_wheel", (x, bot_y + 0.01 - 0.014, 0.036), (x, bot_y + 0.01 + 0.014, 0.036), 0.036, BR, 20, None))
-        parts.append(rod("ladder_axle", (x, bot_y + 0.01 - 0.03, 0.036), (x, bot_y + 0.01 + 0.03, 0.036), 0.008, BR, 10, None))
-        # its handrail, out to the side and toward the room, on brass standoffs, ending at the top of the ladder
-        off = Vector((0.045 if x > LADDER_X else -0.045, 0, 0)) + n*0.07
-        a0, a1 = along(0.22, x) + off, along(1.0, x) + off
-        parts.append(rod("ladder_handrail", a0, a1, 0.011, BR, 16, None))
-        for t in (0.25, 0.5, 0.75, 0.97):
-            p = along(t, x); parts.append(rod("ladder_standoff", p + n*ST_/2, p + off, 0.007, BR, 10, None))
+        # the foot: the stile steps down into a brass shoe (the shoe, then a collar), on a fork round the caster
+        parts.append(beam("ladder_shoe", along(0, x) - dn*0.012, along(0.045, x), SW + 0.008, ST_ + 0.008, BW_, 0.004, 2))
+        parts.append(beam("ladder_shoe", along(0.045, x), along(0.052, x), SW + 0.012, ST_ + 0.012, BW_, 0.003, 2))
+        foot = along(0, x) - dn*0.012
+        wc = Vector((x, foot.y, WR))                       # the wheel's centre, right under the foot
+        for k in (-1, 1):                                  # the fork's two cheeks, either side of the wheel
+            c = Vector((0, k*0.013, 0))
+            parts.append(beam("ladder_fork", wc + c - Vector((0, 0, 0.004)), foot + c + Vector((0, 0, 0.004)), 0.04, 0.004, BW_, 0.0015, 1))
+        parts.append(rod("ladder_wheel", wc - Vector((0, 0.009, 0)), wc + Vector((0, 0.009, 0)), WR, TY, 24, None))
+        parts.append(rod("ladder_hub", wc - Vector((0, 0.0105, 0)), wc + Vector((0, 0.0105, 0)), 0.013, BW_, 16, None))
+        parts.append(rod("ladder_axle", wc - Vector((0, 0.019, 0)), wc + Vector((0, 0.019, 0)), 0.0045, BW_, 10, None))
+        # the scroll bracket on the outer face: from the shoe, down and round in a curl toward the axle
+        sc0 = foot + side*(SW/2 + 0.006) + Vector((0, 0, 0.05)); scr = []
+        for i in range(26):
+            u = i/25; ang = math.radians(100 + 330*u); r = 0.034*(1 - 0.72*u)
+            scr.append(sc0 + Vector((0, -r*math.cos(ang)*0.9, -0.03*u - r*math.sin(ang)*0.75 + 0.02)))
+        parts.append(rope("ladder_scroll", scr, 0.0035, BW_, 8, closed=False) or bpy.data.objects[-1])
+        # its handrail: in front of the stile, a little inside it; it sweeps back into the stile's face at the
+        # bottom and runs straight up to the top
+        pts = []
+        for i in range(85):
+            t = 0.15 + (1.0 - 0.15)*i/84
+            out = ST_/2 - 0.004 + (0.07 - ST_/2 + 0.004)*ss(0.15, 0.28, t)
+            pts.append(along(t, x) + n*out - side*0.008)      # straight to the top (it flared out there until later on 2026-12-04)
+        parts.append(rope("ladder_handrail", pts, 0.011, BR, 16, closed=False) or bpy.data.objects[-1])
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=0.016)
-        f = mesh_obj(bm, "ladder_finial"); f.data.materials.append(BR); f.location = a1 + dn*0.01; parts.append(f)
-    # the treads: flat boards between the stiles, level, every 28 cm up
+        f = mesh_obj(bm, "ladder_finial"); f.data.materials.append(BR); f.location = pts[-1] + (pts[-1] - pts[-2]).normalized()*0.008; parts.append(f)
+        # standoffs, each on a small brass mounting plate on the stile's face
+        for t in (0.15, 0.47, 0.76):
+            i = round((t - 0.15)/(0.85/84)); p = along(t, x); face = p + n*(ST_/2)
+            hl = 0.03/SL
+            parts.append(beam("ladder_plate", along(t - hl, x) + n*(ST_/2 + 0.002), along(t + hl, x) + n*(ST_/2 + 0.002), SW - 0.012, 0.004, BR, 0.0012, 1))
+            if t > 0.2: parts.append(rod("ladder_standoff", face + n*0.003, pts[i], 0.0065, BR, 12, None))
+    # the treads: broad flat boards between the stiles, level, every 28 cm up, the edges softly rounded
     z = 0.30
     while z < top_z - 0.25:
-        t = (z - 0.05)/(top_z - 0.05); c = along(t, LADDER_X)
-        parts.append(box("ladder_tread", xs[0] + SW/2 - 0.004, xs[1] - SW/2 + 0.004, c.y - 0.055, c.y + 0.055, z - 0.024, z, WOOD, 0.004))
+        t = (z - Z0)/(top_z - Z0); c = along(t, LADDER_X)
+        parts.append(box("ladder_tread", xs[0] + SW/2 - 0.004, xs[1] - SW/2 + 0.004, c.y - 0.062, c.y + 0.062, z - 0.026, z, WOOD, 0.007))
         z += 0.28
     for o in parts:
-        for f in o.data.polygons: f.use_smooth = o.name.startswith(("ladder_hook", "ladder_wheel", "ladder_axle", "ladder_handrail", "ladder_standoff", "ladder_finial"))
+        for f in o.data.polygons: f.use_smooth = o.name.startswith(("ladder_hook", "ladder_wheel", "ladder_hub", "ladder_axle", "ladder_handrail", "ladder_standoff", "ladder_finial", "ladder_scroll"))
     return parts, []
 
 # ---------------------------------------------------------------- more sections, for a library that outgrows the shelves
@@ -852,24 +900,29 @@ def bayext():
     dw = (x1 - x0)/2
     for d in range(2):
         a = x0 + d*dw + 0.004; b = a + dw - 0.008
-        B_("bx_door", a, b, BD-0.03, BD-0.006, 0.135, LEDGE[0]-0.026, WZ, 0.003)
-        B_("bx_door_field", a+0.065, b-0.065, BD-0.008, BD + (0.0 if FLUSH else 0.004), 0.21, LEDGE[0]-0.1, WZ, 0.008)
+        P_.extend(cab_door("bx", a, b, d, wood(WZ), wood(WX)))      # (nook.py: panelled, with a brass knob)
     B_("bx_cab_back", x0, x1, 0.016, BD-0.03, 0.12, LEDGE[0], WZ_BACK)
-    a, b = x1 - 0.012, xe + 0.012
+    pw = globals().get("PIL_W", UP_W + 0.024); a, b = x1 + UP_W/2 - pw/2, x1 + UP_W/2 + pw/2      # (nook.py PIL_W)
     fr = (lambda d: (BD - d, BD)) if FLUSH else (lambda d: (BD, BD + d))
-    pl = fluted("bx_pilaster", "L", a, b, *fr(PIL), LEDGE[1], 2.40 + CASE_DZ, wood(WZ), 3); P_.append(pl)
-    B_("bx_cap", a-0.006, b+0.006, *fr(0.034), 2.38 + CASE_DZ, 2.44 + CASE_DZ, WX, 0.004)
-    B_("bx_cap2", a-0.012, b+0.012, *fr(0.04), 2.40 + CASE_DZ, 2.415 + CASE_DZ, WX, 0.002)
-    B_("bx_pbase", a-0.004, b+0.004, *fr(0.03), LEDGE[1], LEDGE[1]+0.07, WX, 0.004)
+    pl = fluted("bx_pilaster", "L", a, b, *fr(PIL), LEDGE[1], 2.40 + CASE_DZ, wood(WZ), 5 if "PIL_W" in globals() else 3); P_.append(pl)
+    P_.extend(pilaster_dress("bx", a, b, wood(WZ), wood(WX)))              # (nook.py casetop)
     plate = B_("bx_plate", x0, xe, *((BD-0.03, BD) if FLUSH else (BD-0.006, BD+0.024)), 2.44 + CASE_DZ, CASE_TOP, WX)
-    ar = prism("bx_arch_cut", [(x0, 2.30 + CASE_DZ), (x1, 2.30 + CASE_DZ)] + [((x0+x1)/2 + (x1-x0)/2*math.cos(math.pi*i/40),
-               2.46 + CASE_DZ + 0.26*math.sin(math.pi*i/40)) for i in range(1, 40)], "L", BD-0.2, BD+0.2, WX)
+    sh = max(0.0, globals().get("PIL_W", UP_W)/2 - UP_W/2)             # the arch springs from the pilasters' edges (nook.py)
+    ax0, ax1 = x0 + sh, x1 - sh
+    ar = prism("bx_arch_cut", [(ax0, 2.30 + CASE_DZ), (ax1, 2.30 + CASE_DZ)] + [((ax0+ax1)/2 + (ax1-ax0)/2*math.cos(math.pi*i/40),
+               2.46 + CASE_DZ + 0.26*math.sin(math.pi*i/40)) for i in range(1, 40)], "L", BD-0.2, BD+0.2, wood(WX))
     cutter(ar); md = plate.modifiers.new("a", "BOOLEAN"); md.object = ar; md.operation = "DIFFERENCE"; md.solver = "EXACT"
+    P_.append(arch_mould("bx", ax0, ax1, wood(WX)))
+    st, cb = UP_W + inner, (x0 + x1)/2
+    P_.extend(spandrel_cuts("bx", plate, [cb - st, cb, cb + st], (ax1 - ax0)/2, spandrel_wood(), [x1 + UP_W/2], wood(WX)))
+    if FLUSH: P_.append(cornice("bx", x0, xe, wood(WX)))
     md = plate.modifiers.new("bv", "BEVEL"); md.width = 0.004; md.segments = 2; md.limit_method = "ANGLE"
     if "RAIL_Y" in globals():
-        P_.append(rod("bx_rail", (x0 - 0.01, RAIL_Y, RAIL_Z), (xe + 0.01, RAIL_Y, RAIL_Z), RAIL_R, GOLD, 24, None))
-        P_.append(rod("bx_rail_arm", (x1 + UP_W/2, BD - 0.002, RAIL_Z), (x1 + UP_W/2, RAIL_Y, RAIL_Z), 0.007, GOLD, 12, None))
-        P_.append(rod("bx_rail_rose", (x1 + UP_W/2, BD - 0.002, RAIL_Z), (x1 + UP_W/2, BD + 0.008, RAIL_Z), 0.024, GOLD, 24, None))
+        P_.append(rod("bx_rail", (x0 - 0.01, RAIL_Y, RAIL_Z), (xe + 0.01, RAIL_Y, RAIL_Z), RAIL_R, rail_brass(), 24, None))
+        P_.append(rod("bx_rail_arm", (x1 + UP_W/2, BD - 0.002, RAIL_Z), (x1 + UP_W/2, RAIL_Y, RAIL_Z), 0.007, rail_brass(), 12, None))
+        P_.append(rod("bx_rail_rose", (x1 + UP_W/2, BD - 0.002, RAIL_Z), (x1 + UP_W/2, BD + 0.008, RAIL_Z), 0.024, rail_brass(), 24, None))
+    if globals().get("BC_SCONCES"):                                  # the lantern on its far pilaster, as on the others
+        P_.append(lantern("bx_sconce", (x1 + UP_W/2, BC_SCONCES[0][1], BC_SCONCE_Z), (0, 1, 0), BC_SCONCE_H, None))
     for o in P_: o.matrix_world = Matrix.Translation((BOOK_DX, 0, 0)) @ o.matrix_world
     return P_, []
 def wallext():
@@ -1024,10 +1077,15 @@ if MODE == "props":
     def sun_ratio(o, res, path, samples=160):
         """Share of the light at each texel that is direct sun (0..1). The page darkens a texel by this much
         when a piece of furniture shadows it from the sun."""
-        total = lum(bake_img(o, res, "DIFFUSE", {"DIRECT", "INDIRECT"}, samples))
+        # both bakes denoised before the division: a ratio of two grainy bakes is grainier still, and the page
+        # darkens shadowed fabric by it (that, not the colour bake, was the grain on the pillows and the throw)
+        def lit(img):
+            if DENOISE: denoise_bake(img)
+            return lum(img)
+        total = lit(bake_img(o, res, "DIFFUSE", {"DIRECT", "INDIRECT"}, samples))
         sky_o.hide_render = True
         for dl in dusks: dl.hide_render = True
-        sun = lum(bake_img(o, res, "DIFFUSE", {"DIRECT"}, 32))
+        sun = lit(bake_img(o, res, "DIFFUSE", {"DIRECT"}, samples))
         sky_o.hide_render = False
         for dl in dusks: dl.hide_render = False
         save_gray(np.where(total > 1e-5, sun/np.maximum(total, 1e-5), 0.0), res, path)
@@ -1083,6 +1141,9 @@ if MODE == "props":
     for key, (slot, label, o, fxo, d) in built.items():
         o.hide_render = False
         img = bake_img(o, RES[slot], "COMBINED", samples=SAMPLES, hi=BAKE_HI.get(key))
+        if DENOISE:                                      # (nook.py denoise_bake: bakes come out grainy)
+            alb = bake_img(o, RES[slot], "DIFFUSE", {"COLOR"}, 16, hi=BAKE_HI.get(key))
+            denoise_bake(img, alb); bpy.data.images.remove(alb); sc.cycles.samples = SAMPLES
         retry_save(lambda: img.save_render(os.path.join(PD, key + ".webp"), scene=sc))
         bake_mask(o, min(RES[slot], 1024), os.path.join(PD, key + "_spec.webp"))   # what shines (nook.py SHINE)
         sun_ratio(o, 512, os.path.join(PD, key + "_sun.webp"), 128)

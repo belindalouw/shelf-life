@@ -2175,7 +2175,7 @@ const { makeWallCalendar, WALL_CAL } = (() => { /*__WALLCAL__*/ return {}; })();
 const wallCal = makeWallCalendar ? makeWallCalendar(THREE, { aniso, tint: 0xb8a68c }) : null;
 const wallCalMeshes = [], wallCalMid = new THREE.Vector3();
 if (wallCal) {
-  wallCal.group.position.copy(B((SEAT_X + 0.016 + BOOK_X) / 2, 0.3405, 1.80));   // (its nail 1.70 until 2026-12-01: bigger, it came down onto the seat's pillows)
+  wallCal.group.position.copy(B((SEAT_X + 0.016 + BOOK_X) / 2, 0.3405, 1.96));   // (1.88, 1.80 before, until 2026-12-04: raised with the new lantern; its nail 1.70 until 2026-12-01: bigger, it came down onto the seat's pillows)
   wallCal.group.rotation.y = Math.PI;                    // its face to the room
   scene.add(wallCal.group);
   wallCal.group.updateMatrixWorld(true);

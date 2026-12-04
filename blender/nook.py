@@ -11,6 +11,7 @@
 import bpy, bmesh, math, sys, os, random
 from mathutils import Vector, Matrix
 import time as _time
+EN = os.environ.get
 def retry_save(fn, tries=8):
     """Windows scanners briefly lock freshly written files; a save that hits one waits and tries again."""
     for k in range(tries):
@@ -18,6 +19,30 @@ def retry_save(fn, tries=8):
         except RuntimeError:
             if k == tries - 1: raise
             print("save blocked, retrying", flush=True); _time.sleep(3)
+
+DENOISE = EN("DENOISE", "1") != "0"
+def denoise_bake(img, albedo=None):
+    """Cycles never denoises a bake, so the light it leaves in a texture is grainy (worst on soft fabric: the pillows,
+    the knit). Run the baked image through Open Image Denoise in the compositor of a throwaway camera-less scene and
+    write the result back into img. `albedo` (the surface colour baked alone) keeps the stitches and prints sharp."""
+    import tempfile, numpy as np
+    w, h = img.size
+    ds = bpy.data.scenes.new("denoise")
+    ds.render.resolution_x, ds.render.resolution_y = w, h; ds.render.resolution_percentage = 100
+    ds.render.use_compositing = True; ds.render.use_sequencer = False
+    ng = bpy.data.node_groups.new("denoise", "CompositorNodeTree"); ds.compositing_node_group = ng
+    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    N = ng.nodes; d = N.new("CompositorNodeDenoise"); o = N.new("NodeGroupOutput")
+    for sock, im in (("Image", img), ("Albedo", albedo)):
+        if im: n = N.new("CompositorNodeImage"); n.image = im; ng.links.new(n.outputs[0], d.inputs[sock])
+    ng.links.new(d.outputs[0], o.inputs[0])
+    f = ds.render.image_settings; f.file_format = "OPEN_EXR"; f.color_depth = "32"; f.color_mode = "RGBA"
+    p = os.path.join(tempfile.gettempdir(), "nook_denoise_%d.exr" % os.getpid())
+    bpy.ops.render.render(scene=ds.name)
+    retry_save(lambda: bpy.data.images["Render Result"].save_render(p, scene=ds))
+    r = bpy.data.images.load(p); a = np.empty(w*h*4, np.float32); r.pixels.foreach_get(a)
+    a[3::4] = 1.0; img.pixels.foreach_set(a)
+    bpy.data.images.remove(r); os.remove(p); bpy.data.scenes.remove(ds); bpy.data.node_groups.remove(ng)
 
 args = sys.argv[sys.argv.index("--")+1:]
 OUT, MODE, SAMPLES = args[0], args[1], int(args[2])
@@ -81,7 +106,7 @@ def each_window(fn):
     for O0, O1 in WINDOWS:
         YC = (O0+O1)/2; fn()
     O0, O1 = WINDOWS[0]; YC = (O0+O1)/2
-CAM = Vector((float(os.environ.get("CAMX", 2.9)), float(os.environ.get("CAMY", 3.3)), 1.48)); LOOK = Vector((0.0, 1.0, 1.35)); VFOV = float(os.environ.get("VFOV", 64))
+CAM = Vector((float(os.environ.get("CAMX", 2.9)), float(os.environ.get("CAMY", 3.3)), float(os.environ.get("CAMZ", 1.48)))); LOOK = Vector((0.0, 1.0, 1.35)); VFOV = float(os.environ.get("VFOV", 64))
 # the built-in window seat: from beside the side table to the far pilaster, under both windows
 BENCH_Y0, BENCH_Y1 = BD, WINDOWS[1][0] - 0.08   # from the bookcase to the casing of the second window
 if VAULT: BENCH_Y1 = BD + (2.021 + 2.109)*VAULT_S   # across the alcove (vault.py: the window's half span + half the bay)
@@ -675,8 +700,7 @@ def frame(name, zc, w, h, kind):
 frame("frame_hi", 1.58, 0.26, 0.32, "hills")
 frame("frame_lo", 1.19, 0.26, 0.32, "sea")
 
-# the sconce: a round backplate, an arm out and up, a candle cup, and a drum shade of warm linen
-SZ = 2.01
+# small turned pieces (cylinders along z or x)
 def cyl(name, x, y, z0, z1, r0, r1, mat, verts=32, axis="Z", group="decor"):
     bm = bmesh.new()
     bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=verts, radius1=r0, radius2=r1, depth=z1-z0)
@@ -695,26 +719,83 @@ def cyl_x(name, x0, x1, y, z, r, mat):
     o.rotation_euler = (0, math.radians(90), 0); o.location = ((x0+x1)/2, y, z)
     for p in o.data.polygons: p.use_smooth = True
     return add("decor", o)
-cyl_x("sconce_plate", WX0, WX0+0.014, DY, SZ-0.06, 0.055, GOLD)
-cyl_x("sconce_boss", WX0+0.014, WX0+0.03, DY, SZ-0.06, 0.018, GOLD)
-cyl_x("sconce_arm", WX0+0.03, 0.15, DY, SZ-0.06, 0.007, GOLD)
-cyl("sconce_upright", 0.155, DY, SZ-0.067, SZ-0.01, 0.007, 0.007, GOLD)
-cyl("sconce_cup", 0.155, DY, SZ-0.015, SZ+0.01, 0.022, 0.03, GOLD)
-cyl("sconce_candle", 0.155, DY, SZ+0.01, SZ+0.05, 0.011, 0.011, emit("sconce_bulb", (1.0, 0.72, 0.42), 6.0))
-
-LINEN = bpy.data.materials.new("linen_shade"); LINEN.use_nodes = True
-_N, _L = LINEN.node_tree.nodes, LINEN.node_tree.links; _N.remove(_N["Principled BSDF"])
-_d = _N.new("ShaderNodeBsdfDiffuse"); _d.inputs["Color"].default_value = (0.62, 0.48, 0.32, 1)
-_t = _N.new("ShaderNodeBsdfTranslucent"); _t.inputs["Color"].default_value = (0.95, 0.62, 0.30, 1)
-_m = _N.new("ShaderNodeMixShader"); _m.inputs[0].default_value = 0.55
-_L.new(_d.outputs[0], _m.inputs[1]); _L.new(_t.outputs[0], _m.inputs[2]); _L.new(_m.outputs[0], _N["Material Output"].inputs["Surface"])
-# an open drum: a tube, no caps, so the light spills up and down the wall
-bm = bmesh.new()
-bmesh.ops.create_cone(bm, cap_ends=False, cap_tris=False, segments=40, radius1=0.075, radius2=0.058, depth=0.13)
-_sh = mesh_obj(bm, "sconce_shade"); _sh.data.materials.append(LINEN); _sh.location = (0.155, DY, SZ+0.045)
-_sh.modifiers.new("sol", "SOLIDIFY").thickness = 0.003
-for p in _sh.data.polygons: p.use_smooth = True
-add("decor", _sh)
+# (2026-12-04) The sconce is her bought vintage brass wall lantern (decor/sconce, S01099.glb: one 500k-face scan
+# with a 4k PBR set), decimated to LANTERN_FACES. lantern() hangs one: its backplate's centre at `at` on a wall
+# whose face points along `face` (horizontal), `h` tall. The glass is the pale, non-metal part of the scan's
+# texture; it glows warm. Also hung on the bookcase's pilasters above the ladder's rail (bookcase section below).
+SCONCE_GLB = os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P")+1])), "decor", "sconce", "x", "S01099.glb")
+LANTERN_H = 1.17                                       # the scan's own height (glTF units)
+_LANTERN = {}
+def sconce_brass_like(name):
+    """(2026-12-04) The lantern's brass for turned rods with no scan of their own (the shelf rail, the ladder's
+    handrails): its metal pixels' colour (sRGB p20 0.36/0.27/0.12, median 0.48/0.38/0.21, p80 0.60/0.48/0.28),
+    roughness 0.30-0.43 (median 0.36) and metallic 0.95, as a fine mottle like the scan's. The bake drops glossy, so
+    there it is dielectric with a brass-tinted shine, as the lantern is (and named brass for the page's shine mask)."""
+    M = Mat(name); co = M.coords((1, 1, 1))
+    mot = M.rng(M.noise(co, 60, 5, 0.6), 0.35, 0.65)
+    col = M.mix(mot, (0.107, 0.060, 0.013), (0.316, 0.195, 0.065))
+    col = M.mix(M.rng(M.noise(co, 8, 3, 0.5), 0.5, 0.75, 0.0, 0.4), col, (0.20, 0.12, 0.036))
+    M.set("Base Color", col)
+    M.L.new(M.rng(M.noise(co, 140, 4, 0.6), 0.3, 0.7, 0.30, 0.43), M.b.inputs["Roughness"])
+    if MODE == "beauty": M.set("Metallic", 0.95)
+    else: M.set("Specular Tint", col)
+    return M.m
+RAIL_BRASS = None
+def rail_brass():
+    global RAIL_BRASS
+    if RAIL_BRASS is None: RAIL_BRASS = sconce_brass_like("rail_brass")
+    return RAIL_BRASS
+def _lantern_master():
+    if "me" in _LANTERN: return _LANTERN
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=SCONCE_GLB)
+    new = [o for o in bpy.data.objects if o not in before]
+    src = next(o for o in new if o.type == "MESH")
+    md = src.modifiers.new("dec", "DECIMATE"); md.ratio = min(1.0, float(EN("LANTERN_FACES", 24000))/len(src.data.polygons))
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(src.evaluated_get(dg)); me.name = "sconce_lantern"
+    me.transform(src.matrix_world)
+    vs = [v.co for v in me.vertices]; ymax = max(v.y for v in vs)
+    plate = [v for v in vs if v.y > ymax - 0.03]            # the backplate's back face
+    piv = Vector(((min(v.x for v in plate) + max(v.x for v in plate))/2, ymax, (min(v.z for v in plate) + max(v.z for v in plate))/2))
+    me.transform(Matrix.Translation(-piv))                  # origin: the backplate's centre, on the wall
+    for p in me.polygons: p.use_smooth = True
+    m = me.materials[0]; m.name = "sconce_brass"            # (nook.py SHINE: brass)
+    N, L = m.node_tree.nodes, m.node_tree.links
+    bsdf = next(n for n in N if n.type == "BSDF_PRINCIPLED")
+    col = bsdf.inputs["Base Color"].links[0].from_socket
+    met = bsdf.inputs["Metallic"].links[0].from_socket if bsdf.inputs["Metallic"].links else None
+    lum = N.new("ShaderNodeRGBToBW"); L.new(col, lum.inputs[0])
+    r1 = N.new("ShaderNodeMapRange"); L.new(lum.outputs[0], r1.inputs[0]); r1.inputs[1].default_value = float(EN("LANTERN_L0", 0.22)); r1.inputs[2].default_value = float(EN("LANTERN_L1", 0.45))
+    glow = r1.outputs[0]
+    if met:
+        r2 = N.new("ShaderNodeMapRange"); L.new(met, r2.inputs[0]); r2.inputs[1].default_value = 0.6; r2.inputs[2].default_value = 0.25
+        mul = N.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; L.new(glow, mul.inputs[0]); L.new(r2.outputs[0], mul.inputs[1]); glow = mul.outputs[0]
+    bsdf.inputs["Emission Color"].default_value = (1.0, 0.66, 0.34, 1)
+    L.new(glow, bsdf.inputs["Emission Strength"])
+    _LANTERN["plate_w"] = 2*max(abs(v.co.x) for v in me.vertices if v.co.y > -0.03)
+    if MODE != "beauty" and met:                            # (preview/beauty keep the scan's metal)
+        L.remove(bsdf.inputs["Metallic"].links[0]); bsdf.inputs["Metallic"].default_value = 0.0
+        L.new(col, bsdf.inputs["Specular Tint"])
+    vs = [v.co for v in me.vertices]; ymin = min(v.y for v in vs)
+    ctr = Vector((0.0, ymin + (max(v.x for v in vs) - min(v.x for v in vs))/2, (min(v.z for v in vs) + max(v.z for v in vs))/2))
+    _LANTERN.update(me=me, piv=piv, ctr=ctr)     # ctr: the middle of the glass (a round body: as deep as it is wide)
+    for o in new: bpy.data.objects.remove(o, do_unlink=True)
+    return _LANTERN
+def lantern(name, at, face, h=0.40, group="decor"):
+    """The brass lantern, its backplate centred on `at`, facing along `face`; returns the object (added to group)."""
+    M = _lantern_master()
+    o = bpy.data.objects.new(name, M["me"].copy()); sc.collection.objects.link(o)
+    f = Vector(face).normalized(); yaw = math.atan2(f.y, f.x) + math.pi/2     # the scan looks along -y
+    o.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(h/LANTERN_H, 4)
+    return add(group, o) if group else o
+def lantern_centre(at, face, h=0.40):
+    """Where the lantern's light sits: in the glass, out from the plate."""
+    M = _lantern_master(); f = Vector(face).normalized(); yaw = math.atan2(f.y, f.x) + math.pi/2
+    return Matrix.Translation(at) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(h/LANTERN_H, 4) @ M["ctr"]
+SZ = float(EN("SCONCE_Z", 2.20))                       # the side wall's lantern: its backplate's centre
+SCONCE_H = 0.40
+lantern("sconce_lantern", (WX0, DY, SZ), (1, 0, 0), SCONCE_H)
 
 if not TALL: box("bay_base", 0.016, 0.046, BENCH_Y1, BAY1, 0.0, 0.14, WY, 0.004, "walls")
 # Crown moulding: three stepped bands. The bookcase gets a deeper version of the same profile.
@@ -789,6 +870,45 @@ _bm.faces.new(_vs)   # one downward-facing face, so nothing else claims its texe
 _c = mesh_obj(_bm, "ceiling"); _c.data.materials.append(CEIL); add("ceiling", _c)
 
 # ================================================================ bookcase (left wall, x 0..BW, y 0..BD)
+# (2026-12-04) The cupboard doors under the ledge, panelled like a library's: a frame of stiles and rails round a
+# fielded (raised, bevelled) panel in a moulded surround, and a brass
+# knob with a rosette on each door at the pair's meeting edge. prefix "bc" (nook.py) or "bx" (props.py bayext).
+KNOB = Mat("knob_brass"); KNOB.set("Base Color", (0.40, 0.25, 0.06)); KNOB.set("Specular Tint", (0.40, 0.25, 0.06)); KNOB.set("Roughness", 0.3); KNOB = KNOB.m
+def cab_door(prefix, a, b, d, mat_z=None, mat_x=None, z0=0.135, z1=None):
+    mz, mx = mat_z or WZ, mat_x or WX
+    z1 = z1 if z1 is not None else LEDGE[0] - 0.026
+    F = BD - 0.006                         # the frame's face (FLUSH: just behind the wall's face)
+    P = []
+    sw, rb, rt = 0.055, 0.075, 0.055                              # stile, bottom and top rail widths
+    P.append(box(prefix + "_door", a, b, BD-0.03, F - 0.012, z0, z1, mz, 0.002))                    # the panel ground
+    P.append(box(prefix + "_door_stile", a, a+sw, F-0.012, F, z0, z1, mz, 0.003))
+    P.append(box(prefix + "_door_stile", b-sw, b, F-0.012, F, z0, z1, mz, 0.003))
+    P.append(box(prefix + "_door_rail", a+sw, b-sw, F-0.012, F, z0, z0+rb, mx, 0.003))
+    P.append(box(prefix + "_door_rail", a+sw, b-sw, F-0.012, F, z1-rt, z1, mx, 0.003))
+    for pz0, pz1 in ((z0+rb, z1-rt),):          # (a short top panel too, until later on 2026-12-04)
+        u0, u1 = a+sw, b-sw
+        # the moulding round the opening: a small bead standing off the frame's inner edge
+        for name, xa, xb, za, zb, m in (("_door_mould", u0, u0+0.012, pz0, pz1, mz), ("_door_mould", u1-0.012, u1, pz0, pz1, mz),
+                                        ("_door_mould", u0, u1, pz0, pz0+0.012, mx), ("_door_mould", u0, u1, pz1-0.012, pz1, mx)):
+            P.append(box(prefix + name, xa, xb, F-0.012, F+0.002, za, zb, m, 0.004))
+        # the fielded panel: a raised centre, its edges bevelled down to the ground
+        ins = 0.034
+        P.append(box(prefix + "_door_field", u0+ins, u1-ins, F-0.012, F-0.002, pz0+ins, pz1-ins, mz, 0.009))
+    # the knob, at the meeting edge, a third of the way down
+    kx = (b - sw/2) if d == 0 else (a + sw/2); kz = z1 - (z1 - z0)*0.36
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=24, radius1=0.019, radius2=0.017, depth=0.004)
+    ro = mesh_obj(bm, prefix + "_door_rose"); ro.data.materials.append(KNOB)
+    ro.rotation_euler = (math.radians(-90), 0, 0); ro.location = (kx, F + 0.002, kz)
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.006, radius2=0.0075, depth=0.02)
+    st = mesh_obj(bm, prefix + "_door_knob"); st.data.materials.append(KNOB)
+    st.rotation_euler = (math.radians(-90), 0, 0); st.location = (kx, F + 0.014, kz)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.0145)
+    for v in bm.verts: v.co.y *= 0.78
+    kn = mesh_obj(bm, prefix + "_door_knob"); kn.data.materials.append(KNOB); kn.location = (kx, F + 0.031, kz)
+    for o in (ro, st, kn):
+        for p_ in o.data.polygons: p_.use_smooth = True
+    P += [ro, st, kn]
+    return P
 CASE_DZ = BC_H - 2.92 if VAULT else 0.0      # the tall bookcase: its top (plate, arches, capitals) raised by this much
 CASE_TOP = 2.92 + CASE_DZ
 add("bookcase", box("bc_back", 0.0, BW, 0.0, 0.016, 0.12, CASE_TOP, WZ_BACK))
@@ -822,25 +942,149 @@ for bi in range(bays):
     dw = (x1-x0)/2
     for d in range(2):
         a = x0 + d*dw + 0.004; b = a + dw - 0.008
-        add("bookcase", box("bc_door", a, b, BD-0.03, BD-0.006, 0.135, LEDGE[0]-0.026, WZ, 0.003))
-        add("bookcase", box("bc_door_field", a+0.065, b-0.065, BD-0.008, BD + (0.0 if FLUSH else 0.004), 0.21, LEDGE[0]-0.1, WZ, 0.008))
+        for o in cab_door("bc", a, b, d): add("bookcase", o)
     add("bookcase", box("bc_cab_back", x0, x1, 0.016, BD-0.03, 0.12, LEDGE[0], WZ_BACK))
+# ---------------------------------------------------------------- the case's architecture (2026-12-04, her reference)
+# Gothic Revival, in the window tracery's language: a moulded surround round each arch (a bead at the opening, a cove,
+# a flat band, a stepped edge), the spandrels between the arches sunk and darker with a small turned boss, a stepped
+# cornice along the top (flat frieze, bead, cove, projecting ledge), capitals with a carved block on a necking bead,
+# and heavier plinths. Shared by the bookcase (below) and the added sections (props.py bayext): they take a prefix,
+# wood by grain (mz, mx) and return their objects. Bookcase coordinates (x along the case, y out, z up).
+ARCH_ZP = 2.44 + CASE_DZ               # the face plate's bottom (the capitals' top)
+ARCH_ZS = 2.46 + CASE_DZ               # the arches' spring line
+ARCH_B = 0.26                          # their rise (a segmental, elliptical head)
+PF = BD if FLUSH else BD + 0.024       # the plate's face
+CORNICE_H = 0.12                       # the cornice runs down from the plate's top by this much
+def sweep(name, P, N, D, prof, mat, closed_path=False):
+    """Loft the closed (rho, d) outline `prof` along the points P: each vertex at P + rho*N + d*D. Ends capped."""
+    bm = bmesh.new(); rings = []
+    for p, n in zip(P, N):
+        rings.append([bm.verts.new(Vector(p) + r*Vector(n) + d*Vector(D)) for r, d in prof])
+    m = len(prof)
+    pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed_path else [])
+    for a, b in pairs:
+        for i in range(m): bm.faces.new((a[i], a[(i+1) % m], b[(i+1) % m], b[i]))
+    if not closed_path: bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = mesh_obj(bm, name); o.data.materials.append(mat)
+    for f in o.data.polygons: f.use_smooth = True
+    md = o.modifiers.new("ws", "WEIGHTED_NORMAL"); md.keep_sharp = True
+    return o
+def _arc(c, r, a0, a1, n):
+    return [(c[0] + r*math.cos(math.radians(a0 + (a1 - a0)*i/n)), c[1] + r*math.sin(math.radians(a0 + (a1 - a0)*i/n))) for i in range(n + 1)]
+# the arch surround's profile: (out from the opening's edge, out of the plate's face), a closed outline
+ARCH_PROF = ([(0.0, 0.0)] + _arc((0.007, 0.008), 0.007, 180, 0, 8)                   # the bead at the opening
+             + [(0.016, 0.010)] + _arc((0.018, 0.024), 0.014, 270, 360, 6)[1:]       # a fillet, then the cove up
+             + [(0.032, 0.026), (0.044, 0.026), (0.044, 0.016), (0.050, 0.016), (0.056, 0.004), (0.058, 0.0)])
+ARCH_W = 0.058
+# the cornice's profile: (up from its foot, out of the plate's face)
+CORNICE_PROF = ([(0.0, 0.0), (0.0, 0.012)] + [(0.040 - 0.006*math.cos(math.pi*i/8), 0.012 + 0.006*math.sin(math.pi*i/8)) for i in range(9)]
+                + [(0.049, 0.018)] + [(0.049 + 0.036*math.sin(math.pi/2*i/8), 0.054 - 0.036*math.cos(math.pi/2*i/8)) for i in range(1, 9)]
+                + [(0.085, 0.074), (0.108, 0.074)] + _arc((0.108, 0.066), 0.008, 90, 0, 4)[1:] + [(CORNICE_H, 0.06), (CORNICE_H, 0.0)])
+def arch_pts(x0, x1, n=48):
+    """The opening's edge from the left foot over the head to the right foot, with outward normals."""
+    a, cx = (x1 - x0)/2, (x0 + x1)/2
+    P, N = [Vector((x0, PF, ARCH_ZP)), Vector((x0, PF, ARCH_ZS))], [Vector((-1, 0, 0))]*2
+    for i in range(1, n):
+        t = math.pi*(1 - i/n)
+        P.append(Vector((cx + a*math.cos(t), PF, ARCH_ZS + ARCH_B*math.sin(t))))
+        N.append(Vector((math.cos(t)/a, 0, math.sin(t)/ARCH_B)).normalized())
+    P += [Vector((x1, PF, ARCH_ZS)), Vector((x1, PF, ARCH_ZP))]; N += [Vector((1, 0, 0))]*2
+    return P, N
+def arch_mould(prefix, x0, x1, mat):
+    P, N = arch_pts(x0, x1)
+    return sweep(prefix + "_arch_mould", P, N, (0, 1, 0), ARCH_PROF, mat)
+def cornice(prefix, xa, xb, mat):
+    zb = CASE_TOP - CORNICE_H
+    return sweep(prefix + "_cornice", [(xa, PF, zb), (xb, PF, zb)], [(0, 0, 1)]*2, (0, 1, 0), CORNICE_PROF, mat)
+def spandrel_cuts(prefix, plate, centres, half, dark, bosses_at, boss_mat):
+    """Sink the spandrels between neighbouring arches (centres: every arch centre that bounds a spandrel on this
+    plate, ends included) 6 mm into the plate, the sunk face in `dark`; a small turned boss in each at bosses_at
+    (x positions). Returns the bosses."""
+    R = ARCH_W + 0.012; ZT = CASE_TOP - CORNICE_H - 0.012
+    out = []
+    def offset_outline(cx):
+        P, N = arch_pts(cx - half, cx + half, 40)
+        pts = [((p + n*R).x, (p + n*R).z) for p, n in zip(P, N)]
+        return [(pts[0][0], ARCH_ZP - 0.2)] + pts[1:-1] + [(pts[-1][0], ARCH_ZP - 0.2)]
+    for c0, c1 in zip(centres, centres[1:]):
+        pk = box(prefix + "_spandrel", c0, c1, PF - 0.006, PF + 0.02, ARCH_ZP - 0.1, ZT, dark)
+        for c in (c0, c1):
+            e = prism(prefix + "_spandrel_e", offset_outline(c), "L", PF - 0.1, PF + 0.1, dark)
+            md = pk.modifiers.new("e", "BOOLEAN"); md.object = e; md.operation = "DIFFERENCE"; md.solver = "EXACT"
+            dg = bpy.context.evaluated_depsgraph_get()
+            me = bpy.data.meshes.new_from_object(pk.evaluated_get(dg)); pk.modifiers.clear(); old = pk.data; pk.data = me
+            bpy.data.meshes.remove(old); bpy.data.objects.remove(e, do_unlink=True)
+        if not pk.data.vertices: bpy.data.objects.remove(pk, do_unlink=True); continue
+        cutter(pk)
+        md = plate.modifiers.new("s", "BOOLEAN"); md.object = pk; md.operation = "DIFFERENCE"; md.solver = "EXACT"
+        try: md.material_mode = "TRANSFER"
+        except Exception: pass
+        xm = (c0 + c1)/2
+        if any(abs(xm - b) < 1e-3 for b in bosses_at):
+            zb = ZT - 0.07
+            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.019)
+            for v in bm.verts: v.co.y *= 0.45
+            o = mesh_obj(bm, prefix + "_boss"); o.data.materials.append(boss_mat); o.location = (xm, PF - 0.006, zb)
+            for f in o.data.polygons: f.use_smooth = True
+            out.append(o)
+            bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=24, radius1=0.027, radius2=0.024, depth=0.004)
+            o = mesh_obj(bm, prefix + "_boss_ring"); o.data.materials.append(boss_mat)
+            o.rotation_euler = (math.radians(-90), 0, 0); o.location = (xm, PF - 0.004, zb)
+            for f in o.data.polygons: f.use_smooth = True
+            out.append(o)
+    return out
+def _bar(name, p0, p1, r, mat, seg=12):
+    p0, p1 = Vector(p0), Vector(p1); bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r, depth=(p1 - p0).length)
+    o = mesh_obj(bm, name); o.data.materials.append(mat)
+    o.matrix_world = Matrix.Translation((p0 + p1)/2) @ (p1 - p0).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    for f in o.data.polygons: f.use_smooth = True
+    return o
+def pilaster_dress(prefix, a, b, mz, mx):
+    """A pilaster's capital (necking bead, bell with a carved, chamfered block, abacus) and its heavier plinth
+    (block, chamfered step, torus bead); a..b its width."""
+    F = PF; cx = (a + b)/2; O = []
+    zc = 2.38 + CASE_DZ
+    O.append(_bar(prefix + "_neck", (a - 0.002, F + 0.001, zc - 0.006), (b + 0.002, F + 0.001, zc - 0.006), 0.006, mx, 12))
+    O.append(box(prefix + "_cap", a - 0.004, b + 0.004, F - 0.03, F + 0.012, zc, zc + 0.04, mx, 0.004))
+    O.append(box(prefix + "_cap_block", cx - 0.03, cx + 0.03, F + 0.008, F + 0.022, zc + 0.006, zc + 0.034, mx, 0.0065))
+    O.append(box(prefix + "_cap2", a - 0.014, b + 0.014, F - 0.04, F + 0.022, zc + 0.04, ARCH_ZP, mx, 0.004))
+    L1 = LEDGE[1]
+    O.append(box(prefix + "_pbase", a - 0.012, b + 0.012, F - 0.03, F + 0.016, L1, L1 + 0.10, mx, 0.004))
+    O.append(box(prefix + "_pbase_step", a - 0.006, b + 0.006, F - 0.03, F + 0.010, L1 + 0.10, L1 + 0.118, mx, 0.006))
+    O.append(_bar(prefix + "_pbase_torus", (a - 0.002, F + 0.002, L1 + 0.124), (b + 0.002, F + 0.002, L1 + 0.124), 0.0065, mx, 12))
+    return O
+def spandrel_wood():
+    if "bookcase_wood" in globals(): return bookcase_wood("bookwood_spandrel", "z", 0.42)
+    m = Mat("walnut_spandrel_dark"); m.set("Base Color", (0.012, 0.007, 0.004)); m.set("Roughness", 0.6); return m.m
+
 # applied fluted pilasters on the uprights, with capitals and bases (FLUSH: each set back so its front is the wall's face)
+# (2026-12-04) as wide as the lantern's backplate (PIL_W), so the lantern sits on the wood; five flutes
+PIL_W = _lantern_master()["plate_w"]*SCONCE_H/LANTERN_H + 0.014
 for i, x in enumerate(ups):
-    a = max(0.0, x - 0.012); b = min(BW, x + UP_W + 0.012)
+    a = max(0.0, x + UP_W/2 - PIL_W/2); b = x + UP_W/2 + PIL_W/2
     def _fr(d): return (BD - d, BD) if FLUSH else (BD, BD + d)
-    fluted("bc_pilaster", "L", a, b, *_fr(PIL), LEDGE[1], 2.40 + CASE_DZ, WZ, 3, "bookcase")
-    add("bookcase", box("bc_cap", a-0.006, b+0.006, *_fr(0.034), 2.38 + CASE_DZ, 2.44 + CASE_DZ, WX, 0.004))
-    add("bookcase", box("bc_cap2", a-0.012, b+0.012, *_fr(0.04), 2.40 + CASE_DZ, 2.415 + CASE_DZ, WX, 0.002))
-    add("bookcase", box("bc_pbase", a-0.004, b+0.004, *_fr(0.03), LEDGE[1], LEDGE[1]+0.07, WX, 0.004))
+    fluted("bc_pilaster", "L", a, b, *_fr(PIL), LEDGE[1], 2.40 + CASE_DZ, WZ, 5, "bookcase")
+    for o in pilaster_dress("bc", a, b, WZ, WX): add("bookcase", o)        # capital and plinth (casetop above)
 # arched face plate across the top of the bays
+ARCH_SH = max(0.0, PIL_W/2 - UP_W/2)           # how far the widened pilasters stand into each opening
 plate = box("bc_plate", 0.0, BW, *((BD-0.03, BD) if FLUSH else (BD-0.006, BD+0.024)), 2.44 + CASE_DZ, CASE_TOP, WX)
 for bi in range(bays):
     x0 = ups[bi] + UP_W; x1 = x0 + inner
+    x0, x1 = x0 + ARCH_SH, x1 - ARCH_SH      # (2026-12-04) springing from the pilasters' edges, as wide as the opening between them
     ar = prism("bc_arch_cut", [(x0, 2.30 + CASE_DZ), (x1, 2.30 + CASE_DZ)] + [((x0+x1)/2 + (x1-x0)/2*math.cos(math.pi*i/40),
                2.46 + CASE_DZ + 0.26*math.sin(math.pi*i/40)) for i in range(1, 40)], "L", BD-0.2, BD+0.2, WX)
     # the outline above starts at the right bottom: put the right spring point in so the arch is closed
     cutter(ar); md = plate.modifiers.new("a", "BOOLEAN"); md.object = ar; md.operation = "DIFFERENCE"; md.solver = "EXACT"
+    add("bookcase", arch_mould("bc", x0, x1, WX))
+# the spandrels sunk and darker, a boss in each between two arches; the cornice along the top (FLUSH: it had none)
+STEP_C = UP_W + inner
+_cs = [ups[bi] + UP_W + inner/2 for bi in range(bays)]
+for o in spandrel_cuts("bc", plate, [_cs[0] - STEP_C] + _cs + [_cs[-1] + STEP_C], inner/2 - ARCH_SH, spandrel_wood(),
+                       [u + UP_W/2 for u in ups[1:]], WX):
+    add("bookcase", o)
+if FLUSH: add("bookcase", cornice("bc", 0.0, BW, WX))
 md = plate.modifiers.new("bv", "BEVEL"); md.width = 0.004; md.segments = 2; md.limit_method = "ANGLE"
 add("bookcase", plate)
 # bookcase cornice (deeper version of the room crown); FLUSH has none: the wall comes down to the plate's top
@@ -861,15 +1105,24 @@ def rod(name, p0, p1, r, mat, seg=18, group="bookcase"):
     return add(group, o) if group else o
 RAIL_Z, RAIL_Y, RAIL_R = 2.89, BD + 0.055, 0.0125      # (bookcase coordinates: vault_decor carries it with the bookcase)
 if TALLCASE:
-    rod("bc_rail", (0.03, RAIL_Y, RAIL_Z), (BW - 0.03, RAIL_Y, RAIL_Z), RAIL_R, GOLD, 24)
+    rod("bc_rail", (0.03, RAIL_Y, RAIL_Z), (BW - 0.03, RAIL_Y, RAIL_Z), RAIL_R, rail_brass(), 24)
     for x in [0.03] + [u + UP_W/2 for u in ups[1:-1]] + [BW - 0.03]:
-        rod("bc_rail_arm", (x, BD - 0.002, RAIL_Z), (x, RAIL_Y, RAIL_Z), 0.007, GOLD, 12)
-        rod("bc_rail_rose", (x, BD - 0.002, RAIL_Z), (x, BD + 0.008, RAIL_Z), 0.024, GOLD, 24)
+        rod("bc_rail_arm", (x, BD - 0.002, RAIL_Z), (x, RAIL_Y, RAIL_Z), 0.007, rail_brass(), 12)
+        rod("bc_rail_rose", (x, BD - 0.002, RAIL_Z), (x, BD + 0.008, RAIL_Z), 0.024, rail_brass(), 24)
     for x in (0.03, BW - 0.03):                            # ball finials on the ends
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.02)
-        f = mesh_obj(bm, "bc_rail_end"); f.data.materials.append(GOLD); f.location = (x + (-0.012 if x < 1 else 0.012), RAIL_Y, RAIL_Z)
+        f = mesh_obj(bm, "bc_rail_end"); f.data.materials.append(rail_brass()); f.location = (x + (-0.012 if x < 1 else 0.012), RAIL_Y, RAIL_Z)
         for p_ in f.data.polygons: p_.use_smooth = True
         add("bookcase", f)
+# (2026-12-04) The brass lantern on the wood between the sections: on each pilaster past the first (the first has
+# the side wall's), above the ladder's rail and clear of the ladder's top (3.02), under the capitals (3.51).
+BC_SCONCE_Z, BC_SCONCE_H = float(EN("BC_SCONCE_Z", 3.30)), SCONCE_H   # above the rail: bottom 3.07, clear of the ladder (top 3.02); top 3.47, under the capitals (level with the side wall's, 2.12, it hit the ladder)
+BC_SCONCES = []
+if TALLCASE and EN("BC_SCONCES", "1") != "0":
+    for x in ups[1:]:
+        at = (x + UP_W/2, BD + (0.0 if FLUSH else PIL) + 0.01, BC_SCONCE_Z)      # on the flutes' face
+        lantern("bc_sconce", at, (0, 1, 0), BC_SCONCE_H, "bookcase")
+        BC_SCONCES.append(at)
 
 # ================================================================ window tracery (set in the reveal)
 # Two cusped lancets under a quatrefoil in a ring, all inside a pointed frame.
@@ -1051,7 +1304,9 @@ if float(EN("WALL_W", 120)) > 0:
     _f = area("fill", (2.6, 1.9, 2.0), (0.0, 1.9, 1.3), 2.4, float(EN("WALL_W", 120)), (1.0, 0.84, 0.66), "RECTANGLE", 1.6)
     _f.data.spread = math.radians(float(EN("WALL_SPREAD", 45)))   # a soft beam onto the wall, not the bookcase
 
-point("sconce", (0.155, DY, SZ + 0.04), float(EN("SCONCE_W", 25)), (1.0, 0.62, 0.32), 0.02)
+point("sconce", lantern_centre((WX0, DY, SZ), (1, 0, 0), SCONCE_H), float(EN("SCONCE_W", 25)), (1.0, 0.62, 0.32), 0.03)
+for _at in BC_SCONCES:      # (named bc_: vault_decor carries them with the bookcase)
+    point("bc_sconce_light", lantern_centre(_at, (0, 1, 0), BC_SCONCE_H), float(EN("BC_SCONCE_W", 18)), (1.0, 0.62, 0.32), 0.03)
 
 # closing walls/ceiling behind the viewer so bounce light behaves like a real room (not exported)
 back_m = plaster("back", (0.10, 0.08, 0.06), (0.14, 0.11, 0.08))
@@ -1119,10 +1374,10 @@ def join(name, objs):
 # What shines, for the page (2026-12-03): the bake keeps only diffuse light, so velvet, brass and varnish came out
 # matt. A small mask per piece says where: R velvet sheen, G metal highlight, B gloss (varnish, leather, glaze).
 # The page adds a view-dependent term from it (shineMat in nook.template.html). Matched on material names.
-SHINE = [("velvet", (1, 0, 0)), ("gold_trim", (0, 0.8, 0)), ("brass", (0, 1, 0)), ("gilt", (0, 0.9, 0)), ("bronze", (0, 0.8, 0)),
+SHINE = [("velvet", (1, 0, 0)), ("gold_trim", (0, 0.8, 0)), ("brass_worn", (0, 0.65, 0)), ("brass", (0, 1, 0)), ("gilt", (0, 0.9, 0)), ("bronze", (0, 0.8, 0)),
          ("iron", (0, 0.3, 0)), ("leather", (0, 0, 0.6)), ("glaze", (0, 0, 0.8)), ("lacquer", (0, 0, 0.9)), ("mahog", (0, 0, 0.8)),
          ("walnut", (0, 0, 0.6)), ("bookwood", (0, 0, 0.6)), ("bx_wood", (0, 0, 0.6)), ("lampwood", (0, 0, 0.7)),
-         ("ladder_wood", (0, 0, 0.6)), ("hg_wood", (0, 0, 0.7)), ("chair_table", (0, 0, 0.6)), ("oak", (0, 0, 0.3)),
+         ("ladder_wood", (0, 0, 0.45)), ("hg_wood", (0, 0, 0.7)), ("chair_table", (0, 0, 0.6)), ("oak", (0, 0, 0.3)),
          ("wax", (0, 0, 0.3)), ("oldwood", (0, 0, 0.1))]
 def shine_of(name):
     n = name.lower()
@@ -1236,6 +1491,19 @@ for name, o in baked.items():
     import time; t = time.time()
     bpy.ops.object.bake(type="COMBINED", margin=16, use_clear=True)
     print(f"baked {name} {res}px in {time.time()-t:.1f}s", flush=True)
+    if DENOISE:
+        alb = bpy.data.images.new("alb_"+name, res, res, float_buffer=True)
+        for slot in o.material_slots:
+            for x in slot.material.node_tree.nodes:
+                if x.type == "TEX_IMAGE" and x.image == img: x.image = alb
+        s0 = sc.cycles.samples; sc.cycles.samples = 16
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=16, use_clear=True)
+        sc.cycles.samples = s0
+        for slot in o.material_slots:
+            for x in slot.material.node_tree.nodes:
+                if x.type == "TEX_IMAGE" and x.image == alb: x.image = img
+        denoise_bake(img, alb); bpy.data.images.remove(alb)
+        print(f"denoised {name}", flush=True)
     retry_save(lambda: img.save_render(os.path.join(OUT, name+".webp"), scene=sc))
     for slot in o.material_slots:
         m = slot.material; nt = m.node_tree
